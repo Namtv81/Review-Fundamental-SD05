@@ -4696,6 +4696,8 @@ async function t8xlExport(o, btn){
     if(!o.cats.length || !rows.length){ btn.innerHTML = '⚠ Chưa chọn ngành hàng / ĐDKD'; setTimeout(()=>{ btn.innerHTML = old; btn.disabled = false; }, 2200); return; }
     const ST = __XL_ST, cols = T8XL_COLS.filter(c=>o.groups.includes(c.g));
     const hdr = [{h:'Ngành hàng',w:22},{h:'Cấp',w:9},{h:'NPP',w:24},{h:'SS (Team)',w:22},{h:'ĐDKD',w:24},{h:'Mã',w:8}].concat(cols.map(c=>({h:c.h, w:(c.t==='pct'||c.h.length>11)?13:10})));
+    const gapRow = (label, n, s, sv, dvs)=>{ const g = {}; for(const k in sv){ g[k] = sv[k] - dvs.reduce((a,v)=>a+(v[k]||0),0); g[k] = Math.abs(g[k]) < 1 ? 0 : g[k]; }
+      if(!Object.values(g).some(x=>Math.abs(x)>=1)) return null; if(sv.ct != null) g.ct = 0; return mk(label, 'ĐDKD', n, s, 'Vãng lai + ĐDKD đã nghỉ/đổi người', '', g, false); };
     const memo = new Map(), AG = (key, codes)=>{ if(!memo.has(key)) memo.set(key, t8fundAgg(new Set(codes))); return memo.get(key); };
     const aAll = AG('all', rows.map(d=>d.ma_full));
     const byNpp = {}; rows.forEach(d=>{ const n = d.npp||'(Chưa gán NPP)'; ((byNpp[n]=byNpp[n]||{})[d.ss] = byNpp[n][d.ss]||[]).push(d); });
@@ -4715,7 +4717,26 @@ async function t8xlExport(o, btn){
           const srows = byNpp[n][s];
           out.push(mk(label, 'SS', n, s, '', '', t8xlV(AG('s|'+n+'|'+s, srows.map(d=>d.ma_full)),ci), false));
           if(o.level==='ss') return;
-          srows.slice().sort((a,b)=>a.ten.localeCompare(b.ten,'vi')).forEach(d=>out.push(mk(label, 'ĐDKD', n, s, d.ten, d.ma, t8xlV(AG('d|'+d.ma_full,[d.ma_full]),ci), false)));
+          const sorted = srows.slice().sort((a,b)=>a.ten.localeCompare(b.ten,'vi')), dvs = [];
+          sorted.forEach(d=>{ const v = t8xlV(AG('d|'+d.ma_full,[d.ma_full]),ci); dvs.push(v); out.push(mk(label, 'ĐDKD', n, s, d.ten, d.ma, v, false)); });
+          const gr = gapRow(label, n, s, t8xlV(AG('s|'+n+'|'+s, srows.map(d=>d.ma_full)),ci), dvs); if(gr) out.push(gr);
+        });
+      });
+      return out;
+    };
+    const allRows = ()=>{
+      const label = 'TỔNG ' + o.cats.length + ' NGÀNH HÀNG', out = [], V = c=>t8xlSumV(AG(c[0], c[1]), o.cats);
+      nppOrd.forEach(n=>{
+        const nrows = [].concat(...Object.values(byNpp[n]));
+        out.push(mk(label, 'NPP', n, '', '', '', V(['n|'+n, nrows.map(d=>d.ma_full)]), false));
+        if(o.level==='npp') return;
+        Object.keys(byNpp[n]).sort((a,b)=>ssOrderIdx(a)-ssOrderIdx(b)).forEach(s=>{
+          const srows = byNpp[n][s];
+          out.push(mk(label, 'SS', n, s, '', '', V(['s|'+n+'|'+s, srows.map(d=>d.ma_full)]), false));
+          if(o.level==='ss') return;
+          const sorted = srows.slice().sort((a,b)=>a.ten.localeCompare(b.ten,'vi')), dvs = [];
+          sorted.forEach(d=>{ const v = V(['d|'+d.ma_full,[d.ma_full]]); dvs.push(v); out.push(mk(label, 'ĐDKD', n, s, d.ten, d.ma, v, false)); });
+          const gr = gapRow(label, n, s, V(['s|'+n+'|'+s, srows.map(d=>d.ma_full)]), dvs); if(gr) out.push(gr);
         });
       });
       return out;
@@ -4723,16 +4744,16 @@ async function t8xlExport(o, btn){
     const scope = (document.getElementById('t8catTblScope')||{}).textContent || 'Toàn vùng';
     const dmy = ((T8FUND.meta.updated||'').match(/\d{2}\/\d{2}\/\d{4}/)||[''])[0];
     const info = 'Phạm vi: ' + scope + ' · ' + rows.length + ' ĐDKD · đơn vị: tỷ đồng · số liệu đến ' + (T8FUND.meta.updated||'');
-    const note = 'RR 6·7·8·9 = trung bình SO Tháng 6, 7, 8, 9 · Rate 9,10,11 = trung bình Tháng 9, 10, 11 · CT T12 = chỉ tiêu Tháng 12 (KQKD) · %TH T12 = MTD T12 ÷ CT T12 · %TH vs RR/Rate/T11 = MTD T12 ÷ cơ sở · CT T12 vs RR/Rate/T11 = CT T12 ÷ cơ sở (>100% = chỉ tiêu cao hơn cơ sở). Cột "Cấp": Ngành / NPP / SS / ĐDKD — lọc trong Excel để xem từng cấp.';
+    const note = 'RR 6·7·8·9 = trung bình SO Tháng 6, 7, 8, 9 · Rate 9,10,11 = trung bình Tháng 9, 10, 11 · CT T12 = chỉ tiêu Tháng 12 (KQKD) · %TH T12 = MTD T12 ÷ CT T12 · %TH vs RR/Rate/T11 = MTD T12 ÷ cơ sở · CT T12 vs RR/Rate/T11 = CT T12 ÷ cơ sở (>100% = chỉ tiêu cao hơn cơ sở). Cột "Cấp": Ngành / NPP / SS / ĐDKD — lọc trong Excel để xem từng cấp. Lọc Ngành hàng = "TỔNG … NGÀNH HÀNG" để xem tổng tất cả ngành của từng NPP / SS / ĐDKD. Dòng "Vãng lai + ĐDKD đã nghỉ/đổi người" = phần doanh số tính ở cấp SS nhưng không thuộc ĐDKD đang làm (cộng các ĐDKD + dòng này = SS).';
     const sheets = [], used = new Set();
     const totalOf = idxs=>{ const r = mk('TỔNG ' + idxs.length + ' NGÀNH HÀNG', 'Tổng', 'TOÀN PHẠM VI', '', '', '', t8xlSumV(aAll, idxs), true); return r; };
     const title = 'Bảng SO theo Ngành hàng — Tháng 12/2026';
     if(o.layout==='one'){
-      let all = []; o.cats.forEach(ci=>{ all = all.concat(catRows(ci)); });
+      let all = allRows(); o.cats.forEach(ci=>{ all = all.concat(catRows(ci)); });
       sheets.push({name:__xlSheetName('SO theo nganh hang', used), title:title, info:info, note:note, cols:hdr, rows:all, total:totalOf(o.cats), filter:true, paper:o.paper, footer:title});
     } else {
       const sum = o.cats.map(ci=>mk(T8_CAT_LABEL[ci], 'Ngành', 'TỔNG TOÀN PHẠM VI', '', '', '', t8xlV(aAll,ci), false));
-      sheets.push({name:__xlSheetName('Tong hop', used), title:title+' — Tổng hợp', info:info, note:note, cols:hdr, rows:sum, total:totalOf(o.cats), filter:true, paper:o.paper, footer:title});
+      sheets.push({name:__xlSheetName('Tong hop', used), title:title+' — Tổng hợp', info:info, note:note, cols:hdr, rows:sum.concat(allRows()), total:totalOf(o.cats), filter:true, paper:o.paper, footer:title});
       o.cats.forEach(ci=>sheets.push({name:__xlSheetName(T8_CAT_LABEL[ci], used), title:title+' — '+T8_CAT_LABEL[ci], info:info, note:note, cols:hdr, rows:catRows(ci), total:null, filter:true, paper:o.paper, footer:title+' — '+T8_CAT_LABEL[ci]}));
     }
     const blob = await __xlBuildFile(sheets);
