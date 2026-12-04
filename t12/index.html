@@ -4548,6 +4548,7 @@ const T8_LABELS = (T8FUND.meta && T8FUND.meta.period_labels) || {t5:'Tháng 8',t
 let t8Sel = null;
 let t8DropOpen = false;
 let t8ProvSel = 'ALL';
+let t8SsSel = null;
 // mục 81: 9 SS chia theo tỉnh hiện hành (theo work/mcp.pkl, sau sáp nhập hành chính) - 5 SS "TP. Đồng Nai"
 // (dn), 4 SS "TP. Hồ Chí Minh" (nhóm SS này TRƯỚC ĐÂY là Bà Rịa - Vũng Tàu, nay thuộc ranh giới TP.HCM
 // mới sau sáp nhập - vẫn dùng nội bộ tên gọi "BRVT" cho quen, giống cách chia trong Thưởng T8/T9).
@@ -4961,6 +4962,7 @@ function renderTab8(){
     <div class="t9-cat-bar" id="t8provBar">
       ${['ALL','dn','hcm'].map(pv=>`<button class="t9-cat-btn t8-prov-btn${pv===t8ProvSel?' active':''}" data-prov="${pv}" onclick="window.__t8selProvince('${pv}')">${T8_PROV_LABEL[pv]}</button>`).join('')}
     </div>
+    <div class="t9-cat-bar" id="t8ssBar" style="margin-top:6px;flex-wrap:wrap"><span style="font-weight:700;font-size:12px;color:var(--sub);align-self:center;margin-right:6px">Team SS</span><button class="t9-cat-btn t8-ss-btn${(t8SsSel===null&&t8ProvSel==='ALL')?' active':''}" data-ss="ALL" onclick="window.__t8selSS('ALL')">Tất cả SS</button>${ssNamesSorted.map(ss=>`<button class="t9-cat-btn t8-ss-btn${t8SsSel===ss?' active':''}" data-ss="${ss}" onclick="window.__t8selSS(this.dataset.ss)">${ss} (${bySS[ss].length})</button>`).join('')}</div>
     <div class="t8f-filter-bar">
       <div class="t8f-select-wrap">
         <button class="t8f-select-btn" onclick="window.__t8toggleDrop()">▾ Chọn ĐDKD — <span id="t8selCount"></span></button>
@@ -5219,27 +5221,38 @@ window.__t8toggleDrop = function(forceClose){
 };
 function t8syncProvBtns(){
   document.querySelectorAll('#t8provBar .t8-prov-btn').forEach(b=>b.classList.toggle('active', b.dataset.prov===t8ProvSel));
+  document.querySelectorAll('#t8ssBar .t8-ss-btn').forEach(b=>b.classList.toggle('active', b.dataset.ss==='ALL' ? (t8SsSel===null && t8ProvSel==='ALL') : b.dataset.ss===t8SsSel));
 }
+window.__t8selSS = function(ss){
+  if(ss==='ALL'){ window.__t8selAll(); return; }
+  t8SsSel = ss; t8ProvSel = null;
+  t8Sel = new Set(T8FUND.ddkd.filter(d=>d.ss===ss).map(d=>d.ma_full));
+  document.querySelectorAll('#t8dropList input[type=checkbox]').forEach(c=>{ c.checked = t8Sel.has(c.dataset.ma); });
+  t8syncProvBtns();
+  renderTab8Body();
+};
 window.__t8ckChange = function(el){
   const ma = el.dataset.ma;
   if(el.checked) t8Sel.add(ma); else t8Sel.delete(ma);
-  t8ProvSel = null; t8syncProvBtns();
+  t8SsSel = null; t8ProvSel = null; t8syncProvBtns();
   renderTab8Body();
 };
 window.__t8selAll = function(){
+  t8SsSel = null;
   t8Sel = new Set(t8AllCodes());
   document.querySelectorAll('#t8dropList input[type=checkbox]').forEach(c=>c.checked=true);
   t8ProvSel = 'ALL'; t8syncProvBtns();
   renderTab8Body();
 };
 window.__t8selNone = function(){
+  t8SsSel = null;
   t8Sel = new Set();
   document.querySelectorAll('#t8dropList input[type=checkbox]').forEach(c=>c.checked=false);
   t8ProvSel = null; t8syncProvBtns();
   renderTab8Body();
 };
 window.__t8selProvince = function(prov){
-  t8ProvSel = prov;
+  t8SsSel = null; t8ProvSel = prov;
   const codes = prov==='ALL' ? t8AllCodes() : T8FUND.ddkd.filter(d=>T8_SS_PROVINCE[d.ss]===prov).map(d=>d.ma_full);
   t8Sel = new Set(codes);
   document.querySelectorAll('#t8dropList input[type=checkbox]').forEach(c=>{ c.checked = t8Sel.has(c.dataset.ma); });
@@ -6171,7 +6184,7 @@ function scApply(){
   t4filters = {ss:null, ddkd:null, kenh:t4filters.kenh}; t4statusFilter = null; t4visitFilter = null;
   t5filters = {ss:null, ddkd:null, ct:null, mucdk:null};
   t6state = {ss:null, ddkd:null};
-  t8Sel = null; t8ProvSel = 'ALL';
+  t8Sel = null; t8ProvSel = 'ALL'; t8SsSel = null;
   t14state = Object.assign({combo:t14state.combo}, T14_FRESH()); window.__t14rs = {}; capS = CAP_FRESH();
   T1SUM_CACHE = null;
   t1state = Object.assign({prog:t1state.prog}, T1_FRESH());
