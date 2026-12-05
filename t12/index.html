@@ -6707,10 +6707,10 @@ function renderTabSku(){
     <span class="sc-sep"></span><b class="small">Sắp SKU theo SO:</b>${Object.keys(SKU_SORT).map(k=>chip(SKU_SORT[k], f.sort===k, `window.__skuSet('sort','${k}')`)).join('')}
     <span class="sc-sep"></span><button class="btn-clear" onclick="window.__skuAll(true)">Thu gọn</button><button class="btn-clear" onclick="window.__skuAll(false)">Mở tất cả</button></div></div>`;
   // thẻ tổng theo tháng (SO phạm vi + số SKU có bán)
-  const gAll = skuGroupSum(skuRowsAllItems(C), C);
-  const nSku = C.have.map((h,m)=> h ? C.per.filter(o=>o && o.so[m]>0).length : null);
+  const gAll = skuGroupSum(rows, C);   // theo ĐÚNG bộ lọc đang chọn (vùng/NPP/SS/ĐDKD + ngành/nhãn/SKU/tìm)
+  const nSku = C.have.map((h,m)=> h ? rows.filter(r=>r.o && r.o.so[m]>0).length : null);
   const cards = `<div class="card" style="padding:10px 12px"><div style="display:grid;grid-template-columns:repeat(${M.length},minmax(0,1fr));gap:8px">${M.map((m,i)=>`<div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;background:${i===M.length-1?'#eff6ff':'#fff'}"><div class="small" style="color:var(--sub);font-weight:600">${m.lab}${m.have?'':' · chờ Raw'}</div><div style="font-size:18px;font-weight:800">${gAll[i]==null?'—':gAll[i].toLocaleString('vi-VN',{maximumFractionDigits:0})+' tr'}</div><div class="small" style="opacity:.75">${nSku[i]==null?'':nSku[i]+' SKU có bán'}</div></div>`).join('')}</div>
-    <div class="small" style="margin-top:6px;opacity:.8">Phạm vi: ${f.dd?f.dd.split('|')[0]:f.ss?'Team '+f.ss:f.npp?'NPP '+f.npp:f.vung?(f.vung==='HCM'?'HCM':'Miền Đông'):'Toàn SD05'} · ${C.nsm} mã NVBH · MCP ${C.mcp.toLocaleString('vi-VN')} CH · SO tổng = tổng SO các SKU (không lọc ngành/nhãn).</div></div>`;
+    <div class="small" style="margin-top:6px;opacity:.8">Phạm vi: ${f.dd?f.dd.split('|')[0]:f.ss?'Team '+f.ss:f.npp?'NPP '+f.npp:f.vung?(f.vung==='HCM'?'HCM':'Miền Đông'):'Toàn SD05'} · ${C.nsm} mã NVBH · MCP ${C.mcp.toLocaleString('vi-VN')} CH · SO các thẻ = tổng SO của các SKU đang hiển thị (${rows.length} SKU${f.ng||f.br||f.sk.length||f.q?', đã lọc ngành/nhãn/SKU':''}).</div></div>`;
   const mnote = 'Mỗi SKU gồm các dòng: <b>SO</b> = doanh số trước chiết khấu (triệu đ) · <b>ASO</b> = số CH có mua SKU trong tháng (không đếm hàng tặng) · <b>%ASO</b> = ASO ÷ MCP của phạm vi đang lọc · <b>VPO</b> = SO ÷ ASO (nghìn đ/CH mua). Dòng ngành/nhãn chỉ có SO (ASO của nhiều SKU không cộng được).';
   const pend = M.filter(m=>!m.have).map(m=>m.lab).join(', ');
   p.innerHTML = `<div id="t19body">${filt}${cards}<div class="card"><h3 style="margin:0 0 6px">By SKU — SO · ASO · %ASO · VPO · ${rows.length} SKU</h3>${skuTable(C, rows)}
