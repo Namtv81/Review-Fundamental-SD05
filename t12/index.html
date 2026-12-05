@@ -6571,7 +6571,7 @@ renderTabCap();
 const SKUD = (function(){ const el = document.getElementById('sku-data'); if(!el) return null; let t = el.textContent;
   if(el.getAttribute('data-enc')==='gz64'){ const bin = atob(t.trim()), u8 = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i); return JSON.parse(pako.inflate(u8,{to:'string'})); }
   return JSON.parse(t); })();
-const SKU_FRESH = ()=>({vung:null, npp:null, ss:null, dd:null, ng:null, br:null, q:'', show:{so:1,aso:1,pct:1,vpo:1}, sort:'t11', closed:{}});
+const SKU_FRESH = ()=>({vung:null, npp:null, ss:null, dd:null, ng:null, br:null, sk:[], skOpen:false, q:'', show:{so:1,aso:1,pct:1,vpo:1}, sort:'t11', closed:{}});
 let skuS = SKU_FRESH();
 const SKU_MET = {so:{l:'SO (triệu đ)'}, aso:{l:'ASO (số CH mua)'}, pct:{l:'%ASO ÷ MCP'}, vpo:{l:'VPO (nghìn đ/CH)'}};
 const SKU_SORT = {t11:'Tháng 11', t12:'T12 MTD', rr:'RR T9–T11', mom:'Tăng/giảm T11 vs T10', ten:'Tên SKU'};
@@ -6622,7 +6622,8 @@ function skuMom(vs){ const a = vs[2], b = vs[3]; return (a!=null && b!=null && a
 function skuRows(C){
   const f = skuS, D = SKUD, q = (f.q||'').trim().toLowerCase();
   let list = D.items.map((x,i)=>{ const o = C.per[i], r = {i, x, o, v:{}, rr:{}}; SKU_KEYS.forEach(k=>{ r.v[k] = skuVals(o, k, C); r.rr[k] = skuRR(o, k, C); }); return r; });
-  list = list.filter(r=>(!f.ng||r.x.n===f.ng) && (!f.br||r.x.b===f.br) && (!q || r.x.d.toLowerCase().includes(q) || String(r.x.c).toLowerCase().includes(q)));
+  const skSet = new Set(f.sk||[]);
+  list = list.filter(r=>(!f.ng||r.x.n===f.ng) && (!f.br||r.x.b===f.br) && (!skSet.size||skSet.has(r.x.c)) && (!q || r.x.d.toLowerCase().includes(q) || String(r.x.c).toLowerCase().includes(q)));
   list = list.filter(r=>r.o && (r.o.so.some(v=>v!==0) || r.o.ct>0));
   const key = r=> f.sort==='t11' ? r.v.so[3] : f.sort==='t12' ? r.v.so[4] : f.sort==='rr' ? r.rr.so : f.sort==='mom' ? skuMom(r.v.so) : null;
   const num = v=> v==null ? -1e18 : v;
@@ -6696,6 +6697,7 @@ function renderTabSku(){
     <div class="filter-field"><label>ĐDKD</label><select onchange="window.__skuSet('dd',this.value||null)"><option value="">Tất cả ĐDKD</option>${ddOpts.map(s=>sel(s[0],f.dd,s[1])).join('')}</select></div>
     <div class="filter-field"><label>Ngành hàng</label><select onchange="window.__skuSet('ng',this.value||null)"><option value="">Tất cả ngành</option>${ngOpts.map(s=>sel(s,f.ng)).join('')}</select></div>
     <div class="filter-field"><label>Nhãn hàng</label><select onchange="window.__skuSet('br',this.value||null)"><option value="">Tất cả nhãn</option>${brOpts.map(s=>sel(s,f.br)).join('')}</select></div>
+    <div class="filter-field" style="position:relative"><label>SKU (chọn 1 hoặc nhiều)</label><button class="btn-clear" style="min-width:190px;text-align:left;background:#fff;border:1px solid #cbd5e1;color:#0f172a" onclick="window.__skuOpen()">${f.sk.length ? f.sk.length+' SKU đã chọn' : 'Tất cả SKU'} ▾</button>${f.skOpen ? skuPicker() : ''}</div>
     <button class="btn-clear" onclick="window.__skuClear()">↺ Xóa lọc</button>
     <button class="btn-clear" style="background:#15803d;color:#fff;border-color:#15803d;font-weight:700" onclick="window.__skuXl(this)">📥 Tải Excel</button>
     <div style="flex:1"></div>
@@ -6713,10 +6715,27 @@ function renderTabSku(){
   const pend = M.filter(m=>!m.have).map(m=>m.lab).join(', ');
   p.innerHTML = `<div id="t19body">${filt}${cards}<div class="card"><h3 style="margin:0 0 6px">By SKU — SO · ASO · %ASO · VPO · ${rows.length} SKU</h3>${skuTable(C, rows)}
     <div class="small" style="margin-top:8px;line-height:1.55;opacity:.85"><b>Cách đọc:</b> ${mnote} <b>RR T9–T11</b> = trung bình các tháng có data trong T9, T10, T11 · <b>CT T12</b> = chỉ tiêu SO T12 theo SKU (file TARGET), <b>%TH T12</b> = MTD ÷ CT (tô màu theo nhịp; chỉ dòng SO) · <b>T11 so T10</b> = % tăng/giảm · <b>T12 MTD ÷ RR</b> = MTD ${M[4].rng?('đến '+M[4].rng[1].split('-').reverse().join('/')):''} so với RR (nhịp thời gian ${nhip}%; chỉ SO được tô màu theo nhịp) · Cơ cấu SS/NPP/ĐDKD lấy hiện tại cho mọi tháng; ĐDKD đã nghỉ vẫn nằm trong SD05 tổng. ${pend?`<span style="color:#b45309"><b>Chưa có Raw:</b> ${pend} (hiện "—").</span>`:''}</div></div></div>`;
+  skuPlace();
+}
+function skuPicker(){
+  const f = skuS, D = SKUD, sel = new Set(f.sk), qq = (f.qsk||'').trim().toLowerCase();
+  const list = D.items.filter(x=>(!f.ng||x.n===f.ng) && (!f.br||x.b===f.br) && (!qq || x.d.toLowerCase().includes(qq) || String(x.c).includes(qq)));
+  let lastG = '', h = '';
+  list.forEach(x=>{ const g = x.n+' · '+x.b; if(g!==lastG){ lastG = g; h += `<div style="background:#f1f5f9;font-weight:700;font-size:11px;padding:3px 8px;color:#475569;position:sticky;top:0">${g}</div>`; }
+    h += `<label style="display:flex;gap:6px;align-items:flex-start;padding:3px 8px;font-size:12px;cursor:pointer;white-space:normal;text-transform:none;letter-spacing:0;font-weight:400;color:#0f172a"><input type="checkbox" ${sel.has(x.c)?'checked':''} onchange="window.__skuPick('${x.c}')" style="margin-top:2px"><span><span style="color:#64748b">${x.c}</span> ${x.d}</span></label>`; });
+  return `<div id="skuPick" style="position:fixed;z-index:9999;top:0;left:0;visibility:hidden;width:430px;max-width:92vw;background:#fff;border:1px solid #94a3b8;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px 0"><div style="padding:4px 8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input type="text" id="skuQsk" value="${(f.qsk||'').replace(/"/g,'&quot;')}" placeholder="Tìm trong danh sách..." oninput="window.__skuQsk(this.value)" style="flex:1;min-width:140px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px"><button class="btn-clear" onclick="window.__skuPickAll()">Chọn hết (${list.length})</button><button class="btn-clear" onclick="window.__skuPickNone()">Bỏ chọn</button><button class="btn-clear" style="background:#2563eb;color:#fff;border-color:#2563eb" onclick="window.__skuOpen()">Xong</button></div><div id="skuPickList" style="max-height:340px;overflow:auto;border-top:1px solid #e2e8f0">${h || '<div style="padding:8px;color:#64748b">Không có SKU</div>'}</div></div>`;
+}
+function skuPlace(){ const d = document.getElementById('skuPick'); if(!d) return; const b = d.parentElement.querySelector('button'), r = b.getBoundingClientRect(); const h = Math.min(430, window.innerHeight-20); let top = r.bottom+4; if(top+h>window.innerHeight) top = Math.max(8, window.innerHeight-h-8); d.style.left = Math.min(r.left, window.innerWidth-d.offsetWidth-8)+'px'; d.style.top = top+'px'; const l = document.getElementById('skuPickList'); if(l) l.style.maxHeight = (h-60)+'px'; d.style.visibility = 'visible'; }
+function skuPickRender(){ const l = document.getElementById('skuPickList'), t = l ? l.scrollTop : 0, qi = document.activeElement && document.activeElement.id==='skuQsk'; renderTabSku(); const n = document.getElementById('skuPickList'); if(n) n.scrollTop = t; if(qi){ const e = document.getElementById('skuQsk'); if(e){ e.focus(); e.setSelectionRange(e.value.length, e.value.length); } }   skuPlace();
 }
 function skuRowsAllItems(C){ return D_ALL_ITEMS(C); }
 function D_ALL_ITEMS(C){ return SKUD.items.map((x,i)=>({i,x,o:C.per[i]})).filter(r=>r.o); }
-window.__skuSet = function(k,v){ skuS[k] = v; if(k==='vung'){ skuS.npp=null; skuS.ss=null; skuS.dd=null; } if(k==='npp'){ skuS.ss=null; skuS.dd=null; } if(k==='ss') skuS.dd=null; if(k==='ng') skuS.br=null; renderTabSku(); };
+window.__skuSet = function(k,v){ skuS[k] = v; skuS.skOpen = false; if(k==='vung'){ skuS.npp=null; skuS.ss=null; skuS.dd=null; } if(k==='npp'){ skuS.ss=null; skuS.dd=null; } if(k==='ss') skuS.dd=null; if(k==='ng'){ skuS.br=null; skuS.sk=[]; } if(k==='br') skuS.sk=[]; renderTabSku(); };
+window.__skuOpen = function(){ skuS.skOpen = !skuS.skOpen; renderTabSku(); };
+window.__skuPick = function(c){ const i = skuS.sk.indexOf(c); if(i>=0) skuS.sk.splice(i,1); else skuS.sk.push(c); skuPickRender(); };
+window.__skuQsk = function(v){ skuS.qsk = v; skuPickRender(); };
+window.__skuPickAll = function(){ const f = skuS, qq = (f.qsk||'').trim().toLowerCase(); SKUD.items.forEach(x=>{ if((!f.ng||x.n===f.ng) && (!f.br||x.b===f.br) && (!qq || x.d.toLowerCase().includes(qq) || String(x.c).includes(qq)) && f.sk.indexOf(x.c)<0) f.sk.push(x.c); }); skuPickRender(); };
+window.__skuPickNone = function(){ skuS.sk = []; skuPickRender(); };
 window.__skuClear = function(){ const m = skuS.show, s = skuS.sort; skuS = SKU_FRESH(); skuS.show = m; skuS.sort = s; renderTabSku(); };
 window.__skuShow = function(k){ const n = SKU_KEYS.filter(x=>skuS.show[x]).length; if(skuS.show[k] && n===1) return; skuS.show[k] = skuS.show[k] ? 0 : 1; renderTabSku(); };
 window.__skuTog = function(k){ skuS.closed[k] = !skuS.closed[k]; renderTabSku(); };
@@ -6732,7 +6751,7 @@ window.__skuXl = async function(btn){
     rows.forEach((r,i)=>{ show.forEach(k=>{ const vs = r.v[k], rr = r.rr[k], mom = skuMom(vs), p = (rr>0 && vs[4]!=null) ? vs[4]/rr*100 : null, sty = k==='aso' ? ST.int : ST.d1;
       xr.push([{v:i+1,s:ST.c},{v:r.x.n,s:ST.txt},{v:r.x.b,s:ST.txt},{v:r.x.c,s:ST.txt},{v:r.x.d,s:ST.txt},{v:SKU_LBL[k],s:ST.txt}].concat(vs.slice(0,4).map(v=>({v:rd(v),s:sty}))).concat([{v:rd(rr),s:sty},{v:rd(vs[4]),s:sty},{v:(k==='so'&&r.o&&r.o.ct>0)?rd(r.o.ct/1000):'',s:ST.d1},{v:(k==='so'&&r.o&&r.o.ct>0&&vs[4]!=null)?rd(vs[4]/(r.o.ct/1000)*100):'',s:ST.d1},{v:rd(mom),s:ST.d1},{v:rd(p),s:ST.d1}])); }); });
     const f = skuS, scope = f.dd?f.dd.split('|')[0]:f.ss?'Team '+f.ss:f.npp?'NPP '+f.npp:f.vung?(f.vung==='HCM'?'HCM':'Miền Đông'):'Toàn SD05';
-    const title = 'By SKU — SO · ASO · %ASO · VPO — '+scope, dmy = ((M[4].rng||[''])[1]||'').split('-').reverse().join('/');
+    const title = 'By SKU — SO · ASO · %ASO · VPO — '+scope+(f.ng?' · '+f.ng:'')+(f.br?' · '+f.br:'')+(f.sk.length?' · '+f.sk.length+' SKU chọn':''), dmy = ((M[4].rng||[''])[1]||'').split('-').reverse().join('/');
     const info = 'Số liệu đến '+(dmy||'')+' · '+rows.length+' SKU × '+show.length+' chỉ số · '+C.nsm+' mã NVBH · MCP '+C.mcp+' CH · SO trước chiết khấu';
     const blob = await __xlBuildFile([{name:'By SKU', title:title, info:info, note:'RR T9–T11 = trung bình các tháng có data. CT T12 = chỉ tiêu SO T12 (file TARGET theo SKU chuẩn × NVBH). %TH = MTD ÷ CT. T12 MTD ÷ RR = MTD so với RR. Cơ cấu SS/NPP/ĐDKD hiện tại.', cols:cols, rows:xr, filter:true, paper:8, footer:title}]);
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
