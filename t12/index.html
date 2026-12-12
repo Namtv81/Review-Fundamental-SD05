@@ -6956,8 +6956,8 @@ function wuOk(r, skip){
 }
 function wuRows(skip){ return wuData().rows.filter(r=>wuOk(r,skip)); }
 function wuAgg(rs){
-  const a = {kh:rs.length, mua:0, ct:0, ctmua:0, mtd:0, d11:0, r2:0, r3:0, dat:0, vuot:0, chuadat:0, chuamua:0, khct:0, khongct:0, mtdct:0, cap:0, t:[0,0,0,0]};
-  rs.forEach(r=>{ a.mtd+=r.mtd; a.d11+=r.d11; a.ct+=r.ct; if(r.mtd>0){ a.mua++; a.r2+=r.r2; a.r3+=r.r3; }
+  const a = {kh:rs.length, mua:0, ct:0, ctmua:0, mtd:0, d11:0, r2:0, r3:0, dat:0, vuot:0, chuadat:0, chuamua:0, khct:0, khongct:0, mtdct:0, cap:0, sovc:0, t:[0,0,0,0]};
+  rs.forEach(r=>{ a.mtd+=r.mtd; a.d11+=r.d11; if(r.ct>0&&r.cap>0&&r.mtd>r.cap) a.sovc+=r.mtd-r.cap; a.ct+=r.ct; if(r.mtd>0){ a.mua++; a.r2+=r.r2; a.r3+=r.r3; }
     for(let i=0;i<4;i++) a.t[i]+=r.m[i];
     const s = wuStatus(r);
     if(r.ct>0){ a.khct++; a.mtdct+=r.mtd; a.cap+=r.cap; if(r.mtd>0) a.ctmua+=r.ct; }
@@ -6971,7 +6971,7 @@ function wuCard(lbl, val, sub, col){ return '<div class="kpi accent" style="bord
 function wuSortFn(){
   const k = wuS.sort;
   const key = {mtd:r=>-r.mtd, pct:r=>-(r.ct>0?r.mtd/r.ct:-1), con:r=>-(r.ct>0?Math.max(0,r.ct-r.mtd):-1), r3:r=>-r.r3, ct:r=>-r.ct, d11:r=>-r.d11}[k] || (r=>-r.mtd);
-  return (a,b)=> key(a)-key(b) || b.mtd-a.mtd || a.ma-b.ma;
+  return (a,b)=> key(a)-key(b) || b.mtd-a.mtd || b.ct-a.ct || a.ma-b.ma;
 }
 function wuRender(keepFocus){
   const root = document.getElementById('wuRoot'); if(!root) return;
@@ -6988,7 +6988,7 @@ function wuRender(keepFocus){
     wuCard('Trong đó ngày '+(D.meta.upto||'').slice(0,5), wuF(K.d11,1)+' tr', wuPc(K.d11,K.mtd)+' DS MTD (ĐDKD chốt sỉ trước tăng giá 2%)', '#f59e0b')+
     wuCard('CT T12 (KH có CT)', wuF(K.ct,1)+' tr', wuF(K.khct,0)+' KH có chỉ tiêu', '#7c3aed')+
     wuCard('% TH / CT', wuPc(K.mtdct,K.ct), 'DS KH có CT '+wuF(K.mtdct,1)+' / '+wuF(K.ct,1)+' tr', '#16a34a')+
-    wuCard('Đạt CT / Vượt cap', wuF(K.dat+K.vuot,0)+' / '+wuF(K.vuot,0), wuPc(K.dat+K.vuot,K.khct)+' KH có CT', '#15803d')+
+    wuCard('Đạt CT / Vượt cap', wuF(K.dat+K.vuot,0)+' / '+wuF(K.vuot,0), wuPc(K.dat+K.vuot,K.khct)+' KH có CT · SO vượt cap '+wuF(K.sovc,1)+' tr', '#15803d')+
     wuCard('Có CT chưa mua', wuF(K.chuamua,0), wuPc(K.chuamua,K.khct)+' KH có CT · CT '+wuF(rsAll.filter(r=>r.ct>0&&r.mtd<=0).reduce((t,r)=>t+r.ct,0),1)+' tr', '#ef4444')+
     wuCard('Rate T9–11 (KH đã mua)', wuF(K.r3,1)+' tr', 'TB 3 tháng; MTD = '+wuPc(K.mtd,K.r3)+' rate', '#0891b2')+
     wuCard('Rate T8–9 (KH đã mua)', wuF(K.r2,1)+' tr', 'TB 2 tháng; MTD = '+wuPc(K.mtd,K.r2), '#64748b')+'</div>';
@@ -6999,17 +6999,17 @@ function wuRender(keepFocus){
   const gnames = Object.keys(gm).sort((a,b)=>wuAgg(gm[b]).mtd-wuAgg(gm[a]).mtd);
   const tr = (n,g,b)=>{ const x = wuAgg(g); const st = b ? ' style="font-weight:700;background:#f1f5f9"' : ' style="cursor:pointer" onclick="window.__wu(\''+(key==='ssn'?'ss':'ddkd')+'\',\''+wuEsc(n).replace(/\'/g,"\\'")+'\')"';
     const pc = x.ct>0 ? x.mtdct/x.ct*100 : null;
-    return '<tr'+st+'><td style="text-align:left">'+wuEsc(n)+'</td><td>'+x.kh.toLocaleString('vi-VN')+'</td><td>'+x.mua.toLocaleString('vi-VN')+'</td><td>'+wuF(x.mtd)+'</td><td>'+wuF(x.d11)+'</td><td>'+wuF(x.ct)+'</td><td'+(pc!=null&&pc<50?' style="color:#dc2626;font-weight:700"':'')+'>'+(pc==null?'—':wuF(pc,0)+'%')+'</td><td><b>'+x.chuamua+'</b></td><td>'+(x.dat+x.vuot)+'</td><td>'+x.chuadat+'</td><td>'+x.vuot+'</td><td>'+x.khongct+'</td><td>'+wuF(x.r3)+'</td><td>'+wuPc(x.mtd,x.r3)+'</td><td>'+wuF(x.r2)+'</td><td>'+wuPc(x.mtd,x.r2)+'</td></tr>'; };
-  const th = '<tr><th style="text-align:left">'+kl+'</th><th>Tổng KH</th><th>KH đã mua</th><th>DS MTD (tr)</th><th>Trong đó '+(D.meta.upto||'').slice(0,5)+'</th><th>CT T12 (tr)</th><th>%TH/CT</th><th>CT chưa mua</th><th>Đạt CT</th><th>Chưa đạt</th><th>Vượt cap</th><th>Mua, chưa có CT</th><th>Rate T9–11</th><th>MTD/Rate</th><th>Rate T8–9</th><th>MTD/Rate</th></tr>';
+    return '<tr'+st+'><td style="text-align:left">'+wuEsc(n)+'</td><td>'+x.kh.toLocaleString('vi-VN')+'</td><td>'+x.mua.toLocaleString('vi-VN')+'</td><td>'+wuF(x.mtd)+'</td><td>'+wuF(x.d11)+'</td><td>'+wuF(x.ct)+'</td><td'+(pc!=null&&pc<50?' style="color:#dc2626;font-weight:700"':'')+'>'+(pc==null?'—':wuF(pc,0)+'%')+'</td><td><b>'+x.chuamua+'</b></td><td>'+(x.dat+x.vuot)+'</td><td>'+x.chuadat+'</td><td>'+x.vuot+'</td><td'+(x.sovc>0?' style="color:#dc2626;font-weight:700"':'')+'>'+wuF(x.sovc)+'</td><td>'+x.khongct+'</td><td>'+wuF(x.r3)+'</td><td>'+wuPc(x.mtd,x.r3)+'</td><td>'+wuF(x.r2)+'</td><td>'+wuPc(x.mtd,x.r2)+'</td></tr>'; };
+  const th = '<tr><th style="text-align:left">'+kl+'</th><th>Tổng KH</th><th>KH đã mua</th><th>DS MTD (tr)</th><th>Trong đó '+(D.meta.upto||'').slice(0,5)+'</th><th>CT T12 (tr)</th><th>%TH/CT</th><th>CT chưa mua</th><th>Đạt CT</th><th>Chưa đạt</th><th>Vượt cap</th><th>SO vượt cap (tr)</th><th>Mua, chưa có CT</th><th>Rate T9–11</th><th>MTD/Rate</th><th>Rate T8–9</th><th>MTD/Rate</th></tr>';
   const sumTbl = '<div class="scr" style="margin-bottom:10px"><table><thead>'+th+'</thead><tbody>'+gnames.map(n=>tr(n,gm[n],false)).join('')+tr('TỔNG',allIn,true)+'</tbody></table></div>';
   // danh sách KH
   const list = rs.slice().sort(wuSortFn());
-  const lt = '<tr><th>#</th><th>Mã CH</th><th style="text-align:left">Tên KH</th><th>SS</th><th>ĐDKD</th><th>Loại hình</th><th>'+mo.join('</th><th>')+'</th><th>Rate T8–9</th><th>Rate T9–11</th><th>CT T12</th><th>DS MTD</th><th>Ngày '+(D.meta.upto||'').slice(0,5)+'</th><th>%CT</th><th>Còn lại CT</th><th>MTD/Rate T9–11</th><th>MTD/Rate T8–9</th><th>Cap 115%</th><th>Trạng thái</th></tr>';
+  const lt = '<tr><th>#</th><th>SS</th><th>ĐDKD</th><th>Mã CH</th><th style="text-align:left">Tên KH</th><th>Loại hình</th><th>'+mo.join('</th><th>')+'</th><th>Rate T8–9</th><th>Rate T9–11</th><th>CT T12</th><th>DS MTD</th><th>Ngày '+(D.meta.upto||'').slice(0,5)+'</th><th>%CT</th><th>Còn lại CT</th><th>MTD/Rate T9–11</th><th>MTD/Rate T8–9</th><th>Cap 115%</th><th>SO vượt Cap</th><th>Trạng thái</th></tr>';
   const stc = {'Đạt CT':'#16a34a','Vượt cap':'#dc2626','Chưa đạt CT':'#d97706','Chưa mua (có CT)':'#ef4444','Mua, chưa có CT':'#7c3aed'};
   const lr = list.slice(0,500).map((r,i)=>{ const s = wuStatus(r);
-    return '<tr><td>'+(i+1)+'</td><td>'+r.ma+'</td><td style="text-align:left">'+wuEsc(r.ten)+'</td><td>'+wuEsc(r.ssn)+'</td><td>'+wuEsc(r.dn)+'</td><td>'+wuEsc(r.l3||'')+(r.vip?' <b>'+wuEsc(r.vip)+'</b>':'')+'</td>'+
-      r.m.map(v=>'<td>'+(v>0?wuF(v):'—')+'</td>').join('')+'<td>'+(r.r2>0?wuF(r.r2):'—')+'</td><td>'+(r.r3>0?wuF(r.r3):'—')+'</td><td>'+(r.ct>0?wuF(r.ct):'—')+'</td><td><b>'+(r.mtd>0?wuF(r.mtd):'—')+'</b></td><td>'+(r.d11>0?wuF(r.d11):'—')+'</td><td>'+(r.ct>0?wuPc(r.mtd,r.ct):'—')+'</td><td>'+(r.ct>0?wuF(Math.max(0,r.ct-r.mtd)):'—')+'</td><td>'+(r.r3>0&&r.mtd>0?wuPc(r.mtd,r.r3):'—')+'</td><td>'+(r.r2>0&&r.mtd>0?wuPc(r.mtd,r.r2):'—')+'</td><td>'+(r.cap>0?wuF(r.cap):'—')+'</td><td style="color:'+(stc[s]||'#64748b')+';font-weight:700;white-space:nowrap">'+s+'</td></tr>'; }).join('');
-  const chip = (k,l,n)=>'<button class="chip '+(wuS.st===k?'active':'')+'" onclick="window.__wu(\'st\','+(wuS.st===k?'null':'\''+k+'\'')+')">'+l+(n!=null?' ('+n.toLocaleString('vi-VN')+')':'')+'</button>';
+    return '<tr><td>'+(i+1)+'</td><td>'+wuEsc(r.ssn)+'</td><td>'+wuEsc(r.dn)+'</td><td>'+r.ma+'</td><td style="text-align:left">'+wuEsc(r.ten)+'</td><td>'+wuEsc(r.l3||'')+(r.vip?' <b>'+wuEsc(r.vip)+'</b>':'')+'</td>'+
+      r.m.map(v=>'<td>'+(v>0?wuF(v):'—')+'</td>').join('')+'<td>'+(r.r2>0?wuF(r.r2):'—')+'</td><td>'+(r.r3>0?wuF(r.r3):'—')+'</td><td>'+(r.ct>0?wuF(r.ct):'—')+'</td><td><b>'+(r.mtd>0?wuF(r.mtd):'—')+'</b></td><td>'+(r.d11>0?wuF(r.d11):'—')+'</td><td>'+(r.ct>0?wuPc(r.mtd,r.ct):'—')+'</td><td>'+(r.ct>0?wuF(Math.max(0,r.ct-r.mtd)):'—')+'</td><td>'+(r.r3>0&&r.mtd>0?wuPc(r.mtd,r.r3):'—')+'</td><td>'+(r.r2>0&&r.mtd>0?wuPc(r.mtd,r.r2):'—')+'</td><td>'+(r.cap>0?wuF(r.cap):'—')+'</td><td style="color:#dc2626;font-weight:700">'+(r.ct>0&&r.cap>0&&r.mtd>r.cap?wuF(r.mtd-r.cap):'—')+'</td><td style="color:'+(stc[s]||'#64748b')+';font-weight:700;white-space:nowrap">'+s+'</td></tr>'; }).join('');
+  const chip = (k,l,n)=>'<button class="chip '+((wuS.st===k||(k==='all'&&!wuS.st))?'active':'')+'" onclick="window.__wu(\'st\','+(wuS.st===k?'null':'\''+k+'\'')+')">'+l+(n!=null?' ('+n.toLocaleString('vi-VN')+')':'')+'</button>';
   const cnt = fn => allIn.filter(fn).length;
   const sortOpt = [['mtd','DS MTD'],['pct','%TH/CT cao → thấp'],['con','Còn lại CT nhiều'],['ct','CT lớn'],['r3','Rate T9–11'],['d11','DS ngày '+(D.meta.upto||'').slice(0,5)]];
   root.innerHTML = '<style>#wuRoot table{border-collapse:collapse;width:100%}#wuRoot th,#wuRoot td{padding:4px 6px;font-size:12px;text-align:center;border-bottom:1px solid #e5e7eb}#wuRoot th{background:#f8fafc;position:sticky;top:0}#wuRoot .scr{max-height:520px;overflow:auto}</style>'+
@@ -7020,11 +7020,11 @@ function wuRender(keepFocus){
     '<div class="filter-field"><label>Sắp xếp</label><select onchange="window.__wu(\'sort\',this.value)">'+sortOpt.map(o=>'<option value="'+o[0]+'"'+(o[0]===wuS.sort?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div>'+
     '<button class="btn-clear" onclick="window.__wuClear()">↺ Xóa lọc</button><button class="btn-clear" style="background:#15803d;color:#fff;border-color:#15803d;font-weight:700" onclick="window.__wuXl(this)">📥 Tải Excel</button><div style="flex:1"></div>'+
     '<div class="filter-field" style="min-width:220px"><label>Tìm KH theo mã hoặc tên</label><input id="wuQ" value="'+wuEsc(wuS.q)+'" placeholder="VD: 19606 hoặc tên KH..." oninput="clearTimeout(window.__wuT);window.__wuT=setTimeout(window.__wuQ,300)" autocomplete="off"></div></div>'+
-    '<div class="chips" style="margin:6px 0">'+chip('mua','Đã mua T12',cnt(r=>r.mtd>0))+chip('dat','Đạt CT',cnt(r=>wuStatus(r)==='Đạt CT'))+chip('vuot','Vượt cap',cnt(r=>wuStatus(r)==='Vượt cap'))+chip('chuadat','Chưa đạt CT',cnt(r=>wuStatus(r)==='Chưa đạt CT'))+chip('chuamua','Có CT chưa mua',cnt(r=>wuStatus(r)==='Chưa mua (có CT)'))+chip('khongct','Mua, chưa có CT',cnt(r=>wuStatus(r)==='Mua, chưa có CT'))+chip('trenr3','MTD ≥ Rate T9–11',cnt(r=>r.mtd>0&&r.r3>0&&r.mtd>=r.r3))+chip('duoir3','MTD < Rate T9–11',cnt(r=>r.mtd>0&&r.r3>0&&r.mtd<r.r3))+chip('moi','KH mới (chưa có rate)',cnt(r=>r.mtd>0&&r.r2<=0&&r.r3<=0))+'</div>'+
+    '<div class="chips" style="margin:6px 0">'+chip('mua','Đã mua T12',cnt(r=>r.mtd>0))+chip('dat','Đạt CT',cnt(r=>wuStatus(r)==='Đạt CT'))+chip('vuot','Vượt cap',cnt(r=>wuStatus(r)==='Vượt cap'))+chip('chuadat','Chưa đạt CT',cnt(r=>wuStatus(r)==='Chưa đạt CT'))+chip('chuamua','Có CT chưa mua',cnt(r=>wuStatus(r)==='Chưa mua (có CT)'))+chip('khongct','Mua, chưa có CT',cnt(r=>wuStatus(r)==='Mua, chưa có CT'))+chip('trenr3','MTD ≥ Rate T9–11',cnt(r=>r.mtd>0&&r.r3>0&&r.mtd>=r.r3))+chip('duoir3','MTD < Rate T9–11',cnt(r=>r.mtd>0&&r.r3>0&&r.mtd<r.r3))+chip('moi','KH mới (chưa có rate)',cnt(r=>r.mtd>0&&r.r2<=0&&r.r3<=0))+chip('all','Tất cả KH',allIn.length)+'</div>'+
     '<div class="small" style="margin:4px 0 6px">Bấm 1 dòng để khoan sâu '+(key==='ssn'?'SS → ĐDKD':'ĐDKD')+'. Bảng tổng hợp theo bộ lọc phía trên (không theo chip trạng thái).</div>'+
     sumTbl+
     '<div style="font-weight:700;margin:8px 0 4px">Danh sách KH ('+rs.length.toLocaleString('vi-VN')+(rs.length>500?' — hiển thị 500 đầu, tải Excel để xem đủ':'')+')</div>'+
-    '<div class="scr"><table style="min-width:1500px"><thead>'+lt+'</thead><tbody>'+(lr||'<tr><td colspan="22" class="small">Không có KH phù hợp bộ lọc.</td></tr>')+'</tbody></table></div></div>';
+    '<div class="scr"><table style="min-width:1500px"><thead>'+lt+'</thead><tbody>'+(lr||'<tr><td colspan="23" class="small">Không có KH phù hợp bộ lọc.</td></tr>')+'</tbody></table></div></div>';
   if(keepFocus){ const i = document.getElementById('wuQ'); if(i){ i.focus(); const n = i.value.length; try{ i.setSelectionRange(n,n); }catch(e){} } }
 }
 window.__wuXl = async function(btn){
@@ -7034,17 +7034,17 @@ window.__wuXl = async function(btn){
     await new Promise(r=>setTimeout(r,30));
     const D = wuData(), mo = D.meta.months, up = (D.meta.upto||''), ST = __XL_ST;
     const rs = wuRows().slice().sort(wuSortFn());
-    const cols = [{h:'STT',w:5},{h:'Mã CH',w:10},{h:'Tên KH',w:26},{h:'Địa chỉ',w:34},{h:'SS',w:20},{h:'ĐDKD',w:22},{h:'Loại hình',w:18},{h:'VIP',w:7},{h:'Lịch VT',w:12}]
-      .concat(mo.map(m=>({h:'DS '+m+' (tr)',w:9}))).concat([{h:'Rate T8–9 (tr)',w:10},{h:'Rate T9–11 (tr)',w:10},{h:'CT T12 (tr)',w:10},{h:'DS T12 1–'+up.slice(0,5)+' (tr)',w:12},{h:'Trong đó '+up.slice(0,5)+' (tr)',w:11},{h:'%TH/CT',w:8},{h:'Còn lại CT (tr)',w:10},{h:'MTD/Rate T9–11',w:10},{h:'MTD/Rate T8–9',w:10},{h:'Cap 115% (tr)',w:10},{h:'Trạng thái',w:18}]);
+    const cols = [{h:'STT',w:5},{h:'SS',w:20},{h:'ĐDKD',w:22},{h:'Mã CH',w:10},{h:'Tên KH',w:26},{h:'Địa chỉ',w:34},{h:'Loại hình',w:18},{h:'VIP',w:7},{h:'Lịch VT',w:12}]
+      .concat(mo.map(m=>({h:'DS '+m+' (tr)',w:9}))).concat([{h:'Rate T8–9 (tr)',w:10},{h:'Rate T9–11 (tr)',w:10},{h:'CT T12 (tr)',w:10},{h:'DS T12 1–'+up.slice(0,5)+' (tr)',w:12},{h:'Trong đó '+up.slice(0,5)+' (tr)',w:11},{h:'%TH/CT',w:8},{h:'Còn lại CT (tr)',w:10},{h:'MTD/Rate T9–11',w:10},{h:'MTD/Rate T8–9',w:10},{h:'Cap 115% (tr)',w:10},{h:'SO vượt Cap (tr)',w:11},{h:'Trạng thái',w:18}]);
     const d1 = v => ({v:(v>0?Math.round(v*1000)/1000:''), s:ST.d1}), pc = v => ({v:v==null?'':Math.round(v*1000)/10, s:ST.d1});
-    const xr = rs.map((r,i)=>{ const s = wuStatus(r); return [{v:i+1,s:ST.c},{v:r.ma,s:ST.txt},{v:r.ten||'',s:ST.txt},{v:r.dc||'',s:ST.txt},{v:r.ssn,s:ST.txt},{v:r.dn,s:ST.txt},{v:r.l3||'',s:ST.txt},{v:r.vip||'',s:ST.txt},{v:r.vt||'',s:ST.txt}]
-      .concat(r.m.map(d1)).concat([d1(r.r2),d1(r.r3),d1(r.ct),d1(r.mtd),d1(r.d11),pc(r.ct>0&&r.mtd>0?r.mtd/r.ct:null),{v:r.ct>0?Math.round(Math.max(0,r.ct-r.mtd)*1000)/1000:'',s:ST.d1},pc(r.r3>0&&r.mtd>0?r.mtd/r.r3:null),pc(r.r2>0&&r.mtd>0?r.mtd/r.r2:null),d1(r.cap),{v:s,s:ST.txt}]); });
+    const xr = rs.map((r,i)=>{ const s = wuStatus(r); return [{v:i+1,s:ST.c},{v:r.ssn,s:ST.txt},{v:r.dn,s:ST.txt},{v:r.ma,s:ST.txt},{v:r.ten||'',s:ST.txt},{v:r.dc||'',s:ST.txt},{v:r.l3||'',s:ST.txt},{v:r.vip||'',s:ST.txt},{v:r.vt||'',s:ST.txt}]
+      .concat(r.m.map(d1)).concat([d1(r.r2),d1(r.r3),d1(r.ct),d1(r.mtd),d1(r.d11),pc(r.ct>0&&r.mtd>0?r.mtd/r.ct:null),{v:r.ct>0?Math.round(Math.max(0,r.ct-r.mtd)*1000)/1000:'',s:ST.d1},pc(r.r3>0&&r.mtd>0?r.mtd/r.r3:null),pc(r.r2>0&&r.mtd>0?r.mtd/r.r2:null),d1(r.cap),{v:(r.ct>0&&r.cap>0&&r.mtd>r.cap?Math.round((r.mtd-r.cap)*1000)/1000:''),s:ST.d1},{v:s,s:ST.txt}]); });
     // tổng hợp theo SS
     const keep = wuS.st; wuS.st = null; const allIn = wuRows(); wuS.st = keep; const gm = {}; allIn.forEach(r=>{ (gm[r.ssn] = gm[r.ssn] || []).push(r); });
     const names = Object.keys(gm).sort((a,b)=>wuAgg(gm[b]).mtd-wuAgg(gm[a]).mtd);
-    const sc = [{h:'Sales Supervisor',w:24},{h:'Tổng KH',w:9},{h:'KH đã mua T12',w:11},{h:'DS MTD (tr)',w:11},{h:'Trong đó '+up.slice(0,5)+' (tr)',w:12},{h:'CT T12 (tr)',w:10},{h:'%TH/CT',w:8},{h:'CT chưa mua',w:10},{h:'Đạt CT',w:9},{h:'Chưa đạt CT',w:10},{h:'Vượt cap',w:8},{h:'Mua, chưa có CT',w:12},{h:'Rate T9–11 (tr)',w:11},{h:'MTD/Rate T9–11',w:10},{h:'Rate T8–9 (tr)',w:11},{h:'MTD/Rate T8–9',w:10}];
+    const sc = [{h:'Sales Supervisor',w:24},{h:'Tổng KH',w:9},{h:'KH đã mua T12',w:11},{h:'DS MTD (tr)',w:11},{h:'Trong đó '+up.slice(0,5)+' (tr)',w:12},{h:'CT T12 (tr)',w:10},{h:'%TH/CT',w:8},{h:'CT chưa mua',w:10},{h:'Đạt CT',w:9},{h:'Chưa đạt CT',w:10},{h:'Vượt cap',w:8},{h:'SO vượt cap (tr)',w:11},{h:'Mua, chưa có CT',w:12},{h:'Rate T9–11 (tr)',w:11},{h:'MTD/Rate T9–11',w:10},{h:'Rate T8–9 (tr)',w:11},{h:'MTD/Rate T8–9',w:10}];
     const srow = (n,g,tot)=>{ const x = wuAgg(g), I = tot?ST.totI:ST.int, D1 = tot?ST.totD:ST.d1, T = tot?ST.totT:ST.txt; const p = (a,b)=>({v:b>0?Math.round(a/b*1000)/10:'',s:D1});
-      return [{v:n,s:T},{v:x.kh,s:I},{v:x.mua,s:I},{v:Math.round(x.mtd*10)/10,s:D1},{v:Math.round(x.d11*10)/10,s:D1},{v:Math.round(x.ct*10)/10,s:D1},p(x.mtdct,x.ct),{v:x.chuamua,s:I},{v:x.dat+x.vuot,s:I},{v:x.chuadat,s:I},{v:x.vuot,s:I},{v:x.khongct,s:I},{v:Math.round(x.r3*10)/10,s:D1},p(x.mtd,x.r3),{v:Math.round(x.r2*10)/10,s:D1},p(x.mtd,x.r2)]; };
+      return [{v:n,s:T},{v:x.kh,s:I},{v:x.mua,s:I},{v:Math.round(x.mtd*10)/10,s:D1},{v:Math.round(x.d11*10)/10,s:D1},{v:Math.round(x.ct*10)/10,s:D1},p(x.mtdct,x.ct),{v:x.chuamua,s:I},{v:x.dat+x.vuot,s:I},{v:x.chuadat,s:I},{v:x.vuot,s:I},{v:Math.round(x.sovc*10)/10,s:D1},{v:x.khongct,s:I},{v:Math.round(x.r3*10)/10,s:D1},p(x.mtd,x.r3),{v:Math.round(x.r2*10)/10,s:D1},p(x.mtd,x.r2)]; };
     const sr = names.map(n=>srow(n,gm[n],false)), stot = srow('TỔNG',allIn,true);
     const A = wuAgg(rs), title = 'Tracking Wake up 247 (TL) — KH đã mua T12 vs CT T12 vs Rate';
     const blob = await __xlBuildFile([{name:'Tong hop SS', title:title, info:'DS Wake up 247 (SBD, triệu đ) 1–'+up+' · '+A.mua+' KH đã mua / '+rs.length+' KH trong danh sách', note:'CT T12 = file Cap Trần STD 166 (Wake up 330ml). Rate T9–11 = TB 3 tháng; Rate T8–9 = TB 2 tháng (tính cả tháng không mua). Chưa có data CH tháng 6–7 nên Rate T6–9 thay bằng Rate T8–9. Tổng hợp theo bộ lọc đang chọn (không theo chip trạng thái).', cols:sc, rows:sr, total:stot, filter:true, paper:8, footer:'Wake up 247'},
