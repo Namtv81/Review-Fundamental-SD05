@@ -1069,7 +1069,7 @@ function t1NoteText(prog){
     mbs_vip: `<b>MBS Hội viên — KH VIP còn lại (4.167 KH)</b>: như Đại sứ về chỉ tiêu nền, Mức 1 / 2 / 3 (95% / 100% / 105%) và thưởng 1,2% / 1,5% / 2,0%. Khác ở NV2: tổng doanh số 4 nhãn trọng điểm T12 (Omachi, Wake up 247, Bupnon Tea365, Vinacafe) phải ≥ 500.000đ (không bắt buộc đủ từng nhãn). MTD = doanh số SAU chiết khấu mọi ngành (tổng, dùng so Mức 1/2/3); thưởng tính trên DS tính thưởng = MTD − phần vượt cap 115% chỉ tiêu từng SKU trọng yếu (cột "DS vượt cap trần"; chi tiết ở Tab 🧢 Cap Trần).`,
     tdc3: `<b>TBTL Tủ mát Trạm dừng chân (CV 529)</b>: KH có tủ mát Wake-up 247 do công ty cung cấp (nhóm L3 Trạm dừng chân). Mua tích lũy Tất cả SP Nước giải khát: <b>Mức 1</b> ≥ 2.500.000đ → tặng 300.000đ; <b>Mức 2</b> ≥ 4.000.000đ → tặng 500.000đ (30–50 triệu điểm WinX). DS = Sales After Discount NGK. DSKH sao chép từ tháng trước, ĐDKD đăng ký thêm 02–15/12.`,
   };
-  return `${map[prog]} ${prog==='chante' ? common : common} Dữ liệu T12 mới đến 01/12/2026 (14/27 ngày công) — số liệu sẽ tăng dần theo các lần refresh MTD sau.`;
+  return `${map[prog]} ${prog==='chante' ? common : common} Dữ liệu T12 mới đến 01/12/2026 (1/27 ngày công) — số liệu sẽ tăng dần theo các lần refresh MTD sau.`;
 }
 function t1Banner(prog){
   return `<div class="t8f-recov-banner" style="margin-top:12px;background:#fef9c3;border-color:#facc15">✅ Doanh số Tab này đã cập nhật đến <b>01/12/2026</b> (MTD Tháng 12).</div>`;
@@ -3514,7 +3514,7 @@ function renderTab6(){
       <button id="xkOpenBtn" class="btn-clear" style="background:#15803d;color:#fff;border-color:#15803d;font-weight:700;margin-left:12px" title="Chọn các bảng cần in rồi tải về Excel (mỗi bảng 1 sheet, A4 ngang)" onclick="window.__xkOpen()">📥 Tải Excel</button>
     </div>
     <div id="t6body"></div>
-    <div class="t8f-recov-banner" style="margin-top:12px;background:#fef9c3;border-color:#facc15">✅ Toàn bộ Tab6 đã cập nhật đến <b>01/12/2026</b> (MTD Tháng 12, 14 ngày công / 27 ngày công): khung KPI tổng KQKD ĐDKD (DS/PC/LPPC/ASO_Focus + ASO_Focus_2). Chỉ tiêu DS, PC, ASO theo CV KPI Tháng 12 (CV số 37: PC = ≥1 line đạt MOQ, LPPC chỉ tiêu 5,0/5,5; MCP khóa 25/11 — 12 CH tạo sau 26/11 chỉ tính ở ON Bev). <b>ASO_Focus (Trận Xanh)</b> = CH thuộc MCP của ĐDKD có ≥1 line MOQ ngành Cà phê (Coffee; MOQ từng line, không cộng dồn, không tính hàng tặng) — chỉ tiêu = 49% MCP Off (CV 41 ngày 02/12, áp dụng chung HCM); <b>ASO_Focus_2 (Trận Vàng)</b> = CH có ≥1 line MOQ Tea365 lài chanh 450ml &amp; 500ml (SKU 4886/4801), chỉ tiêu 35 CH/ĐDKD. Mức nhận tiền ASO_Focus / ASO_Focus_2: ≥90% = 80% mức tiền. Thưởng Mix lẻ và các chương trình Gắn Kết RTL xem ở Tab "🤝 Chương trình gắn kết RTL".</div>
+    <div class="t8f-recov-banner" style="margin-top:12px;background:#fef9c3;border-color:#facc15">✅ Toàn bộ Tab6 đã cập nhật đến <b>01/12/2026</b> (MTD Tháng 12, 1 ngày công / 27 ngày công): khung KPI tổng KQKD ĐDKD (DS/PC/LPPC/ASO_Focus + ASO_Focus_2). Chỉ tiêu DS, PC, ASO theo CV KPI Tháng 12 (CV số 37: PC = ≥1 line đạt MOQ, LPPC chỉ tiêu 5,0/5,5; MCP khóa 25/11 — 12 CH tạo sau 26/11 chỉ tính ở ON Bev). <b>ASO_Focus (Trận Xanh)</b> = CH thuộc MCP của ĐDKD có ≥1 line MOQ ngành Cà phê (Coffee; MOQ từng line, không cộng dồn, không tính hàng tặng) — chỉ tiêu = 49% MCP Off (CV 41 ngày 02/12, áp dụng chung HCM); <b>ASO_Focus_2 (Trận Vàng)</b> = CH có ≥1 line MOQ Tea365 lài chanh 450ml &amp; 500ml (SKU 4886/4801), chỉ tiêu 35 CH/ĐDKD. Mức nhận tiền ASO_Focus / ASO_Focus_2: ≥90% = 80% mức tiền. Thưởng Mix lẻ và các chương trình Gắn Kết RTL xem ở Tab "🤝 Chương trình gắn kết RTL".</div>
   `;
   const ssSel = document.getElementById('t6selSS');
   T6V2.ss_list.forEach(s=>{ const o=document.createElement('option'); o.value=s.ss; o.textContent=s.ss; ssSel.appendChild(o); });
@@ -3636,7 +3636,7 @@ function t2mtxRowCells(node){
 }
 function t2mtxHead(cats){
   let h = '<tr><th rowspan="2" class="mtx-label-th" style="min-width:210px">NPP / SS / ĐDKD</th><th colspan="3" class="mtx-grp mtx-grp-tong">Σ TỔNG</th>';
-  cats.forEach((c,i)=>{ h += `<th colspan="3" class="mtx-grp mtx-grp-${i%2}">${c.short}</th>`; });
+  cats.forEach((c,i)=>{ h += `<th colspan="3" class="mtx-grp mtx-grp-${i%2}">${c.short==='HC'?'HPC':c.short}</th>`; });
   h += '</tr><tr><th>CT</th><th>TH</th><th>%</th>';
   cats.forEach(()=>{ h += '<th>CT</th><th>TH</th><th>%</th>'; });
   h += '</tr>';
@@ -5107,7 +5107,7 @@ function renderTab8(){
     <div class="card t8f-foot">
       <div class="small" style="font-weight:700;margin-bottom:4px;cursor:pointer;user-select:none" onclick="window.__toggleNote('note_t8')"><span id="note_t8_arrow">▸</span> Ghi chú</div>
       <ul id="note_t8" class="small" style="display:none">
-        <li>SO = Doanh số trước chiết khấu. Tháng 8·9·10·11 là số đủ tháng; MTD T12 đến 01/12/2026 (mới 14/27 ngày công).</li>
+        <li>SO = Doanh số trước chiết khấu. Tháng 8·9·10·11 là số đủ tháng; MTD T12 đến 01/12/2026 (mới 1/27 ngày công).</li>
         <li>LPPC = dòng SP / PC · PC bình quân = PC / (số ngày làm việc × số ĐDKD) → lượt viếng thăm bình quân 1 ĐDKD/ngày. <b>Từ T10 (CV 25–221026) PC_BT chỉ cần đơn ≥1 mã hàng đạt MOQ (kênh OFF), các tháng T7–T9 tính theo ≥4 mã → PC bình quân T10, T11, T12 không so sánh trực tiếp với T8–T9. LPPC MTD T12 tính theo CV 37 (PC ≥1 line) nên cũng không so sánh trực tiếp với các tháng trước.</b> Chỉ kênh OFF, trừ ngành P.Meat &amp; Bia (áp dụng đồng nhất mọi kỳ Tháng 8·9·10·11 và MTD Tháng 12).</li>
         <li>%đạt ASO = quầy có phát sinh mua trong tháng / MCP của kênh đó. Cột cuối: quầy 4 tháng (T8–T11) chưa mua, đến nay (MTD T12) đã mua lại bao nhiêu.</li>
         <li>Dùng ô "Chọn ĐDKD" phía trên để lọc + cộng dồn nhóm ĐDKD bất kỳ (mặc định là toàn vùng).</li>
