@@ -6575,7 +6575,7 @@ document.querySelectorAll('#tabNav button').forEach(btn=>{
 // LE = file "LE T12 chi tiết từng Sup" anh gửi (đơn vị tr). MTD lấy từ T6V2.ss_list[].nganh_hang (Sales Before Discount, cùng số Tab KQKD) -> tự nhảy theo mỗi lần cập nhật data.
 // Ngày còn lại = tong_ngay - ngay_da_qua (T6V2.meta). Nhảy theo bộ lọc Vùng/NPP phía trên.
 const LET = JSON.parse(document.getElementById('le-t12-data').textContent);
-let leS = {cat:null};
+let leS = {cat:null, sups:[]};
 function leMtdOf(ss, c){
   const s = (SC_O.t6.ss_list||[]).find(x=>x.ss===ss); if(!s) return 0;
   const nh = (s.nganh_hang||[]).find(x=>x.ten===LET.cats[c].dash); return nh ? (nh.so||0) : 0;
@@ -6622,7 +6622,7 @@ function leTableSS(rows, c){
     if(g.rows.length>1 && groups.length>1) body += `<tr style="background:#eef2ff;font-weight:700"><td colspan="2">Cộng ${g.npp}</td><td>${g.rows.reduce((s,r)=>s+r.ddkd,0)}</td>${leCells(leSum(tots))}</tr>`;
   });
   const all = leSum(rows.map(r=>leCalcSS(r, c)));
-  body += `<tr class="total-row"><td colspan="2">${scTotLabel()==='TỔNG' ? 'TỔNG' : scTotLabel()}</td><td>${rows.reduce((s,r)=>s+r.ddkd,0)}</td>${leCells(all)}</tr>`;
+  body += `<tr class="total-row"><td colspan="2">${window.__leSel>0 ? 'TỔNG '+window.__leSel+' SUP CHỌN' : (scTotLabel()==='TỔNG' ? 'TỔNG' : scTotLabel())}</td><td>${rows.reduce((s,r)=>s+r.ddkd,0)}</td>${leCells(all)}</tr>`;
   return `<div class="tbl-scroll"><table class="tbl-compact le-tbl">${leCols([14,14,5])}<thead><tr><th>NPP</th><th>Sales Supervisor</th><th>ĐDKD</th>${LE_TH(nd, da)}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 function leTableCat(rows){
@@ -6638,13 +6638,18 @@ function leTableCat(rows){
   return `<div class="tbl-scroll"><table class="tbl-compact le-tbl">${leCols([17])}<thead><tr><th>Ngành hàng</th>${LE_TH(nd, da)}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 window.__leCat = function(i){ leS.cat = (leS.cat===i) ? null : i; renderTabLE(); };
+window.__leSup = function(i){ if(i===null){ leS.sups = []; } else { const s = LET.ss[i].ss, k = leS.sups.indexOf(s); if(k>=0) leS.sups.splice(k,1); else leS.sups.push(s); } renderTabLE(); };
 function renderTabLE(){
   const p = document.getElementById('panel-tLE'); if(!p) return;
-  const rows = leRowsScope(), M = T6V2.meta, c = leS.cat;
+  const rowsScope = leRowsScope(), M = T6V2.meta, c = leS.cat;
+  const selSup = (leS.sups||[]).filter(s=>rowsScope.some(r=>r.ss===s));
+  const rows = selSup.length ? rowsScope.filter(r=>selSup.includes(r.ss)) : rowsScope;
+  window.__leSel = selSup.length;
+  const supTxt = selSup.length ? ' · '+(selSup.length<=2 ? selSup.join(', ') : selSup.length+' Sup') : '';
   const nhip = M.nhip||0, nd = M.ngay_con_lai||0, da = M.ngay_da_qua||0;
   const all = leSum(rows.map(r=>leCalcSS(r, c))), m = leMetric(all);
   const box = (l, v, s, col)=>`<div style="flex:1;min-width:150px;background:#fff;border:1px solid #e5e7eb;border-left:4px solid ${col};border-radius:8px;padding:8px 12px"><div class="small" style="color:#6b7280">${l}</div><div style="font-size:19px;font-weight:800">${v}</div><div class="small" style="color:#6b7280">${s}</div></div>`;
-  const catName = c===null ? 'Tất cả ngành hàng' : LET.cats[c].vn;
+  const catName = (c===null ? 'Tất cả ngành hàng' : LET.cats[c].vn) + supTxt;
   const kpi = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">`
     + box('LE tháng 12 · '+catName, leF(all.le)+' tr', 'CT '+leF(all.ct)+' tr · LE = '+(m.leCt==null?'—':m.leCt.toFixed(1).replace('.',','))+'% CT', '#4338ca')
     + box('MTD đến '+(DATA.meta.updated||'').replace(' (MTD)',''), leF(all.mtd)+' tr', '%TH LE: '+(m.pctLe==null?'—':m.pctLe.toFixed(1).replace('.',','))+'% (thời gian đã qua '+(nhip+'').replace('.',',')+'%)', '#0f766e')
@@ -6653,9 +6658,11 @@ function renderTabLE(){
   const chip = (txt, on, js)=>`<button class="t9-cat-btn${on?' active':''}" onclick="${js}">${txt}</button>`;
   const chips = `<div class="card" style="padding:8px 12px"><div class="filter-row" style="gap:6px;flex-wrap:wrap"><b class="small">Ngành hàng:</b>`
     + chip('Tất cả', c===null, "window.__leCat(null)") + LET.cats.map((x,i)=>chip(x.vn, c===i, `window.__leCat(${i})`)).join('') + `</div></div>`;
-  p.innerHTML = `<div id="tLEbody">${kpi}${chips}
+  const supChips = `<div class="card" style="padding:8px 12px"><div class="filter-row" style="gap:6px;flex-wrap:wrap"><b class="small">Sup:</b>`
+    + chip('Tất cả', !selSup.length, "window.__leSup(null)") + rowsScope.map(r=>chip(r.ss, selSup.includes(r.ss), `window.__leSup(${LET.ss.indexOf(r)})`)).join('') + `<span class="small" style="color:#6b7280;margin-left:6px">(bấm tên Sup để chọn/bỏ — chọn được nhiều Sup)</span></div></div>`;
+  p.innerHTML = `<div id="tLEbody">${kpi}${chips}${supChips}
     <div class="card"><div class="small" style="font-weight:700;margin-bottom:6px">LE theo Sup — ${catName} · ${scName()}</div>${leTableSS(rows, c)}</div>
-    <div class="card"><div class="small" style="font-weight:700;margin-bottom:6px">LE theo ngành hàng — ${scName()} <span style="font-weight:400;color:#6b7280">(bấm tên ngành để xem từng Sup)</span></div>${leTableCat(rows)}</div>
+    <div class="card"><div class="small" style="font-weight:700;margin-bottom:6px">LE theo ngành hàng — ${scName()}${supTxt} <span style="font-weight:400;color:#6b7280">(bấm tên ngành để xem từng Sup)</span></div>${leTableCat(rows)}</div>
     <div class="card"><div class="small" style="line-height:1.6"><b>Cách đọc:</b> <b>LE</b> = dự kiến cả tháng 12 của từng Sup × ngành hàng (file LE anh gửi). <b>MTD</b> = doanh số lũy kế đến ngày cập nhật (Sales Before Discount, cùng số Tab KQKD). <b>Còn phải bán</b> = LE − MTD. <b>BQ cần bán mỗi ngày</b> = Còn phải bán ÷ <b>${nd}</b> ngày bán hàng còn lại (27 ngày công − ${da} ngày đã qua). <b>BQ đã bán</b> = MTD ÷ ${da} ngày. <b>Cần ÷ đã bán</b> &gt; ×1 nghĩa là các ngày còn lại phải bán nhanh hơn nhịp đang đạt. %TH LE: xanh ≥ thời gian đã qua (${(nhip+'').replace('.',',')}%), cam trong 10 điểm dưới, đỏ thấp hơn. Ngày nghỉ không tính vào ngày công.</div></div></div>`;
 }
 
