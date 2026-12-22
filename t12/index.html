@@ -854,7 +854,7 @@ function ratioColorHex(col){ return RATIO_COLOR_HEX[col] || RATIO_COLOR_HEX.gray
 
 // header meta
 document.getElementById('mUpdated').textContent = DATA.meta.updated;
-document.getElementById('mNhip').textContent = DATA.meta.nhip + '% (' + Math.round(DATA.meta.nhip/100*27) + '/27 ngày công)';
+document.getElementById('mNhip').textContent = (Math.round(DATA.meta.nhip*10)/10).toString().replace('.',',') + '% (' + Math.round(DATA.meta.nhip/100*27) + '/27 ngày công)';
 // 13/11: nút bật/tắt TOÀN MÀN HÌNH thật (ẩn thanh Taskbar/thanh trình duyệt khi trình chiếu họp) — bấm lần nữa hoặc Esc để thoát
 (function(){ try{
   const bx = document.querySelector('.topbar .badges'); if(!bx || document.getElementById('btnFs')) return;
@@ -1306,7 +1306,7 @@ function t1ChipBars(scope, prog, flatBtn){
   const dnlChipTdc = `<button class="chip${f.dnl?' active':''}" title="CH đã được duyệt đăng ký chương trình này trên Tbay (file DS CH tham gia CT)" onclick="window.__t1dnlF(${f.dnl?'false':'true'})">🚚 Đã đăng ký Dnl TDC (${fmt(dnlN)})</button>`;
   const tdCnt = k=>scope.filter(r=>t1Td(r)===k).length;
   const tdChip = (k,lbl,tip)=>`<button class="chip${f.td===k?' active':''}" title="${tip}" onclick="window.__t1tdF(${f.td===k?'null':`'${k}'`})">${lbl} (${fmt(tdCnt(k))})</button>`;
-  const tdChips = `<div class="chips" style="margin:0 0 0 12px"><span class="small" style="color:var(--sub);font-weight:600;align-self:center;margin-right:8px">Tiến độ (TH ÷ CT nền):</span>${tdChip('rot','🔻 Rớt tiến độ','Thực hiện/chỉ tiêu nền dưới nhịp thời gian ('+DATA.meta.nhip+'%)')}${tdChip('dat','✅ Đạt tiến độ','Từ nhịp thời gian ('+DATA.meta.nhip+'%) đến dưới 100% chỉ tiêu nền')}${tdChip('vuot','🚀 Vượt tiến độ','Đã đạt từ 100% chỉ tiêu nền trở lên')}</div>`;
+  const tdChips = `<div class="chips" style="margin:0 0 0 12px"><span class="small" style="color:var(--sub);font-weight:600;align-self:center;margin-right:8px">Tiến độ (TH ÷ CT nền):</span>${tdChip('rot','🔻 Rớt tiến độ','Thực hiện/chỉ tiêu nền dưới nhịp thời gian ('+(Math.round(DATA.meta.nhip*10)/10)+'%)')}${tdChip('dat','✅ Đạt tiến độ','Từ nhịp thời gian ('+DATA.meta.nhip+'%) đến dưới 100% chỉ tiêu nền')}${tdChip('vuot','🚀 Vượt tiến độ','Đã đạt từ 100% chỉ tiêu nền trở lên')}</div>`;
   const p70N = scope.filter(t1P70).length;
   const p70Chip = `<button class="chip${f.p70?' active':''}" title="${prog==='meat_tt'?'CH có MTD Meat ≥ 50% mốc 4.500.000đ (≥ 2.250.000đ, gồm cả CH đã đạt mốc) mà CHƯA đăng ký Dnl Gift Meat':'CH có MTD Tea365 ≥ 50% mốc 1.700.000đ (≥ 850.000đ, gồm cả CH đã đạt mốc) mà CHƯA đăng ký Dnl bộ ly TT'}" onclick="window.__t1p70F(${f.p70?'false':'true'})">📈 Mua ≥50% mốc ${prog==='meat_tt'?'4tr5':'1tr7'} · chưa ĐK Dnl (${fmt(p70N)})</button>`;
   const mbsOrder = (t1Group==='mbs' && t1IsMbs(prog));
