@@ -4177,18 +4177,23 @@ function t6soCell(c, o){
   if(c.t==='left') return `<td${v<0?' style="color:#15803d;font-weight:600"':''}>${t6sFmt('d1',v)}</td>`;
   return `<td>${t6sFmt('d1',v)}</td>`;
 }
-function t6so1112Html(ssname){
+window.__t6soSup = null;   // ASM: loc theo Sup ngay tren bang game
+function t6so1112Html(ssname0){
+  const asm = !ssname0, supOk = asm && window.__t6soSup && (T6V2.ss_list||[]).some(x=>x.ss===window.__t6soSup);
+  if(asm && !supOk) window.__t6soSup = null;
+  const ssname = ssname0 || (supOk ? window.__t6soSup : undefined);
   const all = t6soRows(ssname); if(!all.length) return '';
   const tot = t6soTot(all), f = window.__t6soF, rows = f==='dat' ? all.filter(r=>r.game) : f==='chua' ? all.filter(r=>!r.game) : all;
-  const sa = ssname ? `'${ssname.replace(/'/g,"\\'")}'` : "''";
+  const sa = ssname0 ? `'${ssname0.replace(/'/g,"\\'")}'` : "''";
   const chip = (k,l,n)=>`<button class="chip${f===k?' active':''}" onclick="window.__t6soSet('${k}',${sa})">${l} (${n})</button>`;
+  const supChips = asm ? `<div class="chips" style="margin:6px 0"><span style="font-weight:700;margin-right:6px">Sup:</span><button class="chip${!window.__t6soSup?' active':''}" onclick="window.__t6soSupSet('')">Tất cả</button>` + (T6V2.ss_list||[]).map(x=>`<button class="chip${window.__t6soSup===x.ss?' active':''}" onclick="window.__t6soSupSet('${x.ss.replace(/'/g,"\\'")}')">${x.ss}</button>`).join('') + '</div>' : '';
   const head = `<th style="min-width:130px">Tên NPP</th><th style="min-width:120px">SS</th><th class="so-stn">Tên ĐDKD</th>` + T6SO_COLS.map((c,i)=>`<th${(i%4===0)?' style="border-left:2px solid #fff"':''}>${c.h}</th>`).join('') + '<th style="border-left:2px solid #fff">Đạt game</th>';
   const cells = o=>T6SO_COLS.map((c,i)=>{ const td = t6soCell(c,o); return (i%4===0) ? td.replace('<td','<td style="border-left:2px solid #e2e8f0"').replace('style="border-left:2px solid #e2e8f0" style="','style="border-left:2px solid #e2e8f0;') : td; }).join('');
   let b = `<tr class="t8-total-row"><td colspan="3" style="text-align:left!important">★ TỔNG ${ssname||scTotLabel()} (${all.length} ĐDKD)</td>${cells(tot)}<td style="border-left:2px solid #e2e8f0;font-weight:700;color:#15803d">${tot.nGame}/${tot.n} đạt</td></tr>`;
   rows.forEach(r=>{ const d = r.d; b += `<tr class="rowclick" onclick="window.__t6goDDKD('${d.ma_full}')"><td class="small">${r.npp}</td><td class="small">${d.ss}</td><td class="so-stn">${d.ten}</td>${cells(r)}<td style="border-left:2px solid #e2e8f0">${r.game?'<span style="color:#15803d;font-weight:700">✅ Đạt</span>':'<span style="color:#94a3b8">Chưa đạt</span>'}</td></tr>`; });
   return `<div class="card" id="t6so1112card"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Theo dõi SO Tháng 11 + Tháng 12 — Game ≥${T6SO_GAME}% CT T11+T12${ssname?' — '+ssname:''}</h3>
     <button class="btn-clear" style="background:#15803d;color:#fff;border-color:#15803d;font-weight:700" title="Tải Excel (có bộ lọc Excel): theo dõi SO T11 + T12 của từng ĐDKD" onclick="window.__t6soXl(${sa}, this)">📥 Tải Excel</button></div>
-    <div class="chips" style="margin:8px 0">${chip('all','Tất cả',all.length)}${chip('dat','✅ Đạt game',tot.nGame)}${chip('chua','Chưa đạt',all.length-tot.nGame)}</div>
+    ${supChips}<div class="chips" style="margin:8px 0">${chip('all','Tất cả',all.length)}${chip('dat','✅ Đạt game',tot.nGame)}${chip('chua','Chưa đạt',all.length-tot.nGame)}</div>
     <style>.t6so th{padding:10px 6px!important;font-size:12px!important;white-space:normal!important;line-height:1.25;vertical-align:middle}.t6so td{padding:5px 6px!important;font-size:12px!important;white-space:nowrap;text-align:center}.t6so td:nth-child(-n+3){text-align:left}.t6so .so-stn{position:sticky;z-index:2;background:#fff;border-right:2px solid #d7dbe8}.t6so .so-stn{left:0;width:190px;min-width:190px;white-space:nowrap!important}.t6so thead .so-stn{z-index:4;background:#2f5be0}.t6so tr.t8-total-row .so-stn{background:#dbe4f7}</style>
     <div class="tbl-scroll"><table class="tbl-compact t6so t6sum"><thead><tr>${head}</tr></thead><tbody>${b}</tbody></table></div>
     <div class="small" style="margin-top:6px;opacity:.8">Đơn vị: triệu đồng · MTD T11 = SO chốt Tháng 11 (đến 30/11) · MTD T12 đến ${T6V2.meta.updated} · <b>Gap T11</b> = MTD T11 − CT T11 (âm = hụt) · <b>Còn lại T12</b> = CT T12 − MTD T12 · <b>CT T11.12</b> = CT T11 + CT T12; <b>TH 11.12</b> = MTD T11 + MTD T12 · <b>Điều kiện tham gia game</b>: khi %TH T11.12 đạt mốc ${T6SO_GAME}% (TH 11.12 ≥ ${T6SO_GAME}% × CT T11.12) · <b>Còn lại T11.12</b> = CT T11.12 − TH 11.12 (số xanh = đã vượt CT) · Tổng chưa gồm doanh số NV Vãng Lai.</div></div>`;
@@ -4197,7 +4202,12 @@ window.__t6soSet = function(k, ssname){
   window.__t6soF = k; const el = document.getElementById('t6so1112card'); if(!el) return;
   const w = document.createElement('div'); w.innerHTML = t6so1112Html(ssname||undefined); el.replaceWith(w.firstElementChild);
 };
+window.__t6soSupSet = function(name){
+  window.__t6soSup = name || null; window.__t6soF = 'all'; const el = document.getElementById('t6so1112card'); if(!el) return;
+  const w = document.createElement('div'); w.innerHTML = t6so1112Html(); el.replaceWith(w.firstElementChild);
+};
 window.__t6soXl = async function(ssname, btn){
+  ssname = ssname || window.__t6soSup || undefined;
   const old = btn ? btn.innerHTML : '';
   try{
     if(btn){ btn.disabled = true; btn.innerHTML = '⏳ Đang tạo file...'; }
