@@ -4101,7 +4101,7 @@ function t6ddkdSumCard(ssname){
     <button class="btn-clear" style="background:#15803d;color:#fff;border-color:#15803d;font-weight:700" title="Tải Excel: chỉ tiêu / thực hiện / %TH của từng ĐDKD" onclick="window.__t6sXl(${sa}, this)">📥 Tải Excel ĐDKD</button></div>
     <style>.t6sum th{padding:3px 4px!important;font-size:10px!important;white-space:normal!important;line-height:1.15}.t6sum td{padding:3px 5px!important;font-size:11px!important;white-space:nowrap;text-align:center}.t6sum td:nth-child(-n+3){text-align:left}</style>
     <div class="tbl-scroll"><table class="tbl-compact t6sum"><thead><tr>${head1}</tr><tr>${head2}</tr></thead><tbody>${b}</tbody></table></div>
-    <div class="small" style="margin-top:6px;opacity:.8">Dữ liệu đến ${T6V2.meta.updated} · nhịp thời gian ${T6V2.meta.nhip}% · mỗi dòng 1 ĐDKD, bấm vào dòng để xem chi tiết · <b>Gap so nhịp</b> = %TH − nhịp thời gian · <b>SO còn lại</b> = CT − TH (số xanh = đã vượt CT) · ASO_ALL CT = 80% MCP · PC = ≥1 line · LPPC CT 5,0 (mức 2: 5,5), LPPC Meat CT 3,8 · Trận Xanh 49% MCP Off (Cà phê), Trận Vàng 35 ASO/ĐDKD (Tea365 lài chanh) · <b>Thưởng theo SO</b>: SO ≥100% CT = mức 100% (5,6 tr), ≥95% = mức 70% (3,92 tr). Tổng các ĐDKD chưa gồm NV Vãng Lai (thấp hơn tổng vùng ở bảng KPI phía trên). Tải Excel theo đúng Vùng/NPP đang chọn (Trang ASM: tất cả ĐDKD; Trang SS: ĐDKD của Team).</div></div>`;
+    <div class="small" style="margin-top:6px;opacity:.8">Dữ liệu đến ${T6V2.meta.updated} · nhịp thời gian ${(Math.round(T6V2.meta.nhip*10)/10).toLocaleString('vi-VN')}% · mỗi dòng 1 ĐDKD, bấm vào dòng để xem chi tiết · <b>Gap so nhịp</b> = %TH − nhịp thời gian · <b>SO còn lại</b> = CT − TH (số xanh = đã vượt CT) · ASO_ALL CT = 80% MCP · PC = ≥1 line · LPPC CT 5,0 (mức 2: 5,5), LPPC Meat CT 3,8 · Trận Xanh 49% MCP Off (Cà phê), Trận Vàng 35 ASO/ĐDKD (Tea365 lài chanh) · <b>Thưởng theo SO</b>: SO ≥100% CT = mức 100% (5,6 tr), ≥95% = mức 70% (3,92 tr). Tổng các ĐDKD chưa gồm NV Vãng Lai (thấp hơn tổng vùng ở bảng KPI phía trên). Tải Excel theo đúng Vùng/NPP đang chọn (Trang ASM: tất cả ĐDKD; Trang SS: ĐDKD của Team).</div></div>`;
 }
 window.__t6sXl = async function(ssname, btn){
   const old = btn ? btn.innerHTML : '';
@@ -6808,28 +6808,27 @@ function sku13Table(C, rows, rule){
   const th = (t,x)=>`<th style="${x||''}">${t}</th>`, F = v=>skuFmt(v,'so'), P = v=>v.toLocaleString('vi-VN',{maximumFractionDigits:1})+'%';
   const head = `<th style="text-align:left;min-width:62px">Mã SP</th><th style="text-align:left;min-width:270px">Sản phẩm · SO (triệu đ)</th>` + M.slice(0,4).map(m=>th(m.lab)).join('') +
     th('RR T9–T11','border-left:2px solid #fff') + th(M[4].lab,'border-left:2px solid #fff') + th('CT T12') + th('%TH T12') +
-    th('% Cap trần','border-left:2px solid #fff') + th('Còn bán (tr)') + th('T11 so T10','border-left:2px solid #fff') + th('T12 MTD ÷ RR');
+    th('% Cap tối đa vs CT','border-left:2px solid #fff') + th('CT cap tối đa') + th('Còn bán (tr)');
   const rrOf = g=>{ const idx=[1,2,3].filter(m=>C.have[m]); return idx.length ? idx.reduce((t,m)=>t+g[m],0)/idx.length : null; };
   const colCap = p=> p>=100 ? '#dc2626' : (p>=90 ? '#d97706' : '#15803d');
-  const tail = (vs, rr, ct, cap, bold)=>{
+  const tail = (vs, rr, ct, cap, bold, capPct)=>{
     const b = bold?'font-weight:700;':'', mtd = vs[4], mom = skuMom(vs);
     const p = (rr!=null && rr>0 && mtd!=null) ? mtd/rr*100 : null, th12 = (ct>0 && mtd!=null) ? mtd/ct*100 : null;
-    const pc = (cap>0 && mtd!=null) ? mtd/cap*100 : null, left = (cap>0 && mtd!=null) ? cap-mtd : null;
+    const left = (cap>0 && mtd!=null) ? cap-mtd : null;
     return `<td style="border-left:2px solid #e2e8f0;${b}">${F(rr)}</td><td style="border-left:2px solid #e2e8f0;${b}">${F(mtd)}</td><td style="${b}">${ct>0?F(ct):'<span style="color:#cbd5e1">—</span>'}</td>`+
       `<td style="${b}">${th12==null?'—':pctc(ratioColor(th12, nhip), P(th12))}</td>`+
-      `<td style="border-left:2px solid #e2e8f0;font-weight:700;color:${pc==null?'#94a3b8':colCap(pc)}">${pc==null?'—':P(pc)}</td>`+
-      `<td style="${b}${left!=null&&left<0?'color:#dc2626;':''}">${left==null?'—':(left<0?'−'+F(-left)+' <span style="font-weight:400;font-size:10px">(vượt)</span>':F(left))}</td>`+
-      `<td style="border-left:2px solid #e2e8f0">${mom==null?'—':`<span style="color:${mom>=0?'#15803d':'#dc2626'};font-weight:600">${mom>0?'+':''}${P(mom)}</span>`}</td>`+
-      `<td>${p==null?'—':pctc(ratioColor(p, nhip), P(p))}</td>`;
+      `<td style="border-left:2px solid #e2e8f0;font-weight:700;color:#b45309">${capPct>0?P(capPct):'—'}</td>`+
+      `<td style="${b}">${cap>0?F(cap):'<span style="color:#cbd5e1">—</span>'}</td>`+
+      `<td style="${b}${left!=null&&left<0?'color:#dc2626;':''}">${left==null?'—':(left<0?'−'+F(-left)+' <span style="font-weight:400;font-size:10px">(vượt)</span>':F(left))}</td>`;
   };
   let b = '', tCt = 0, tCap = 0; const nm = C.nm, tv = new Array(nm).fill(0);
   rows.forEach(r=>{
     const ru = rule[r.x.c], vs = r.v.so, ct = r.o ? r.o.ct/1000 : 0, cap = ct*ru.cap/100;
     tCt += ct; tCap += cap; for(let m=0;m<nm;m++) tv[m] += (vs[m]||0);
-    b += `<tr><td class="small" style="text-align:left;vertical-align:top">${r.x.c}</td><td style="text-align:left;padding-left:8px">${r.x.d}<div style="font-size:11px;font-weight:600;color:#b45309;margin-top:2px">Cap tối đa ${ru.cap}% chỉ tiêu · Mức sàn ${ru.floor.toLocaleString('vi-VN')}đ/KH</div></td>${vs.slice(0,4).map(v=>`<td>${F(v)}</td>`).join('')}${tail(vs, r.rr.so, ct, cap, false)}</tr>`;
+    b += `<tr><td class="small" style="text-align:left;vertical-align:top">${r.x.c}</td><td style="text-align:left;padding-left:8px">${r.x.d}<div style="font-size:11px;font-weight:600;color:#b45309;margin-top:2px">Cap tối đa ${ru.cap}% chỉ tiêu · Mức sàn ${ru.floor.toLocaleString('vi-VN')}đ/KH</div></td>${vs.slice(0,4).map(v=>`<td>${F(v)}</td>`).join('')}${tail(vs, r.rr.so, ct, cap, false, ru.cap)}</tr>`;
   });
   const g = C.have.map((h,m)=>h?tv[m]:null);
-  const tot = `<tr class="t8-total-row"><td colspan="2" style="text-align:left!important">★ TỔNG SO ${rows.length} SKU Cap Trần (triệu đ)</td>${g.slice(0,4).map(v=>`<td>${F(v)}</td>`).join('')}${tail(g, rrOf(g), tCt, tCap, true)}</tr>`;
+  const tot = `<tr class="t8-total-row"><td colspan="2" style="text-align:left!important">★ TỔNG SO ${rows.length} SKU Cap Trần (triệu đ)</td>${g.slice(0,4).map(v=>`<td>${F(v)}</td>`).join('')}${tail(g, rrOf(g), tCt, tCap, true, tCt>0?tCap/tCt*100:0)}</tr>`;
   return `<style>.skut13 th{padding:9px 6px!important;font-size:12px!important;white-space:normal!important;line-height:1.25;vertical-align:middle}.skut13 td{padding:6px 6px!important;font-size:12px!important;white-space:nowrap;text-align:right}.skut13 td:nth-child(2){white-space:normal}</style>
     <div class="tbl-scroll" style="max-height:74vh"><table class="tbl-compact skut13 t6sum"><thead><tr>${head}</tr></thead><tbody>${tot}${b}</tbody></table></div>`;
 }
@@ -6841,7 +6840,7 @@ function sku13Card(C){
     const row = {i, x:D.items[i], o, v:{}, rr:{}}; ['so'].forEach(k=>{ row.v[k] = skuVals(o, k, C); row.rr[k] = skuRR(o, k, C); }); rows.push(row); });
   if(!rows.length) return '';
   return `<div class="card" id="sku13card"><h3 style="margin:0 0 6px">By SKU — ${rows.length} SKU Cap Trần (SD05) · SO</h3>${sku13Table(C, rows, rule)}
-    <div class="small" style="margin-top:8px;line-height:1.55;opacity:.85"><b>Rule Cap Trần (công ty gửi, áp dụng từ 23/12):</b> mỗi KH được tính tối đa <b>115% chỉ tiêu</b> của SKU (riêng Nam Ngư 500ml · 750ml · Đệ Nhị 900ml: <b>100%</b>); <b>mức sàn</b> = cap/KH không thấp hơn số tiền ghi dưới tên SKU. Khu vực Đông · HCM: Kokomi tôm 65g dùng mức sàn 232.500đ; Nam Ngư 900ml (mã 0208) chỉ áp dụng miền Bắc nên không có trong bảng. <b>% Cap trần</b> = MTD T12 ÷ (CT T12 × % cap tối đa của SKU) — đỏ ≥100% (đã vượt cap), cam ≥90%, xanh còn dư địa · <b>Còn bán</b> = CT T12 × % cap − MTD T12 (triệu đ; số âm = đã vượt cap). Tính ở mức tổng SKU theo bộ lọc Vùng/NPP/SS/ĐDKD phía trên, <b>chưa áp mức sàn từng KH</b> nên có thể lệch so với Tab Cap Trần (tính từng KH). SO = trước chiết khấu.</div></div>`;
+    <div class="small" style="margin-top:8px;line-height:1.55;opacity:.85"><b>Rule Cap Trần (công ty gửi, áp dụng từ 23/12):</b> mỗi KH được tính tối đa <b>115% chỉ tiêu</b> của SKU (riêng Nam Ngư 500ml · 750ml · Đệ Nhị 900ml: <b>100%</b>); <b>mức sàn</b> = cap/KH không thấp hơn số tiền ghi dưới tên SKU. Khu vực Đông · HCM: Kokomi tôm 65g dùng mức sàn 232.500đ; Nam Ngư 900ml (mã 0208) chỉ áp dụng miền Bắc nên không có trong bảng. <b>% Cap tối đa vs CT</b> = mức cap tối đa so với chỉ tiêu của SKU (dòng tổng = bình quân gia quyền theo CT) · <b>CT cap tối đa</b> = CT T12 × % cap tối đa · <b>Còn bán</b> = CT cap tối đa − MTD T12 (triệu đ; số âm = đã vượt cap). Tính ở mức tổng SKU theo bộ lọc Vùng/NPP/SS/ĐDKD phía trên, <b>chưa áp mức sàn từng KH</b> nên có thể lệch so với Tab Cap Trần (tính từng KH). SO = trước chiết khấu.</div></div>`;
 }
 function renderTabSku(){
   const p = document.getElementById('panel-t19'); if(!p || !SKUD) return;
@@ -6878,7 +6877,7 @@ function renderTabSku(){
   const mnote = 'Mỗi SKU gồm các dòng: <b>SO</b> = doanh số trước chiết khấu (triệu đ) · <b>ASO</b> = số CH có mua SKU trong tháng (không đếm hàng tặng) · <b>%ASO</b> = ASO ÷ MCP của phạm vi đang lọc · <b>VPO</b> = SO ÷ ASO (nghìn đ/CH mua). Dòng ngành/nhãn chỉ có SO (ASO của nhiều SKU không cộng được).';
   const pend = M.filter(m=>!m.have).map(m=>m.lab).join(', ');
   p.innerHTML = `<div id="t19body">${filt}${cards}<div class="card"><h3 style="margin:0 0 6px">By SKU — SO · ASO · %ASO · VPO · ${rows.length} SKU</h3>${skuTable(C, rows)}
-    <div class="small" style="margin-top:8px;line-height:1.55;opacity:.85"><b>Cách đọc:</b> ${mnote} <b>RR T9–T11</b> = trung bình các tháng có data trong T9, T10, T11 · <b>CT T12</b> = chỉ tiêu SO T12 theo SKU (file TARGET), <b>%TH T12</b> = MTD ÷ CT (tô màu theo nhịp; chỉ dòng SO) · <b>T11 so T10</b> = % tăng/giảm · <b>T12 MTD ÷ RR</b> = MTD ${M[4].rng?('đến '+M[4].rng[1].split('-').reverse().join('/')):''} so với RR (nhịp thời gian ${nhip}%; chỉ SO được tô màu theo nhịp) · Cơ cấu SS/NPP/ĐDKD lấy hiện tại cho mọi tháng; ĐDKD đã nghỉ vẫn nằm trong SD05 tổng. ${pend?`<span style="color:#b45309"><b>Chưa có Raw:</b> ${pend} (hiện "—").</span>`:''}</div></div>${sku13Card(C)}</div>`;
+    <div class="small" style="margin-top:8px;line-height:1.55;opacity:.85"><b>Cách đọc:</b> ${mnote} <b>RR T9–T11</b> = trung bình các tháng có data trong T9, T10, T11 · <b>CT T12</b> = chỉ tiêu SO T12 theo SKU (file TARGET), <b>%TH T12</b> = MTD ÷ CT (tô màu theo nhịp; chỉ dòng SO) · <b>T11 so T10</b> = % tăng/giảm · <b>T12 MTD ÷ RR</b> = MTD ${M[4].rng?('đến '+M[4].rng[1].split('-').reverse().join('/')):''} so với RR (nhịp thời gian ${(Math.round(nhip*10)/10).toLocaleString('vi-VN')}%; chỉ SO được tô màu theo nhịp) · Cơ cấu SS/NPP/ĐDKD lấy hiện tại cho mọi tháng; ĐDKD đã nghỉ vẫn nằm trong SD05 tổng. ${pend?`<span style="color:#b45309"><b>Chưa có Raw:</b> ${pend} (hiện "—").</span>`:''}</div></div>${sku13Card(C)}</div>`;
   skuPlace();
 }
 function skuPicker(){
