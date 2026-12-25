@@ -6832,14 +6832,41 @@ function sku13Table(C, rows, rule){
   return `<style>.skut13 th{padding:9px 6px!important;font-size:12px!important;white-space:normal!important;line-height:1.25;vertical-align:middle}.skut13 td{padding:6px 6px!important;font-size:12px!important;white-space:nowrap;text-align:right}.skut13 td:nth-child(2){white-space:normal}</style>
     <div class="tbl-scroll" style="max-height:74vh"><table class="tbl-compact skut13 t6sum"><thead><tr>${head}</tr></thead><tbody>${tot}${b}</tbody></table></div>`;
 }
-function sku13Card(C){
+function sku13Build(C){
   const D = SKUD, idx = {}; D.items.forEach((x,i)=>{ idx[x.c] = i; });
   const rule = {}; SKU13.forEach(r=>{ rule[r[0]] = {cap:r[1], floor:r[2]}; });
   const rows = [];
   SKU13.forEach(r=>{ const i = idx[r[0]]; if(i==null) return; const o = C.per[i]; if(!o) return;
     const row = {i, x:D.items[i], o, v:{}, rr:{}}; ['so'].forEach(k=>{ row.v[k] = skuVals(o, k, C); row.rr[k] = skuRR(o, k, C); }); rows.push(row); });
+  return {rows, rule};
+}
+window.__sku13Xl = async function(btn){
+  const old = btn ? btn.innerHTML : '';
+  try{
+    if(btn){ btn.disabled = true; btn.innerHTML = '⏳ Đang tạo file...'; }
+    await new Promise(r=>setTimeout(r,30));
+    const C = skuCalc(), B = sku13Build(C), M = SKUD.meta.months, ST = __XL_ST, rd = v=>(v==null||!isFinite(v))?'':Math.round(v*10)/10;
+    const cols = [{h:'STT',w:5},{h:'Mã SP',w:10},{h:'Sản phẩm',w:44},{h:'% Cap tối đa vs CT',w:11},{h:'Mức sàn Cap/KH (đ)',w:13}].concat(M.slice(0,4).map(m=>({h:m.lab+' (tr)',w:12}))).concat([{h:'RR T9–T11 (tr)',w:12},{h:M[4].lab+' (tr)',w:12},{h:'CT T12 (tr)',w:12},{h:'%TH T12 (%)',w:11},{h:'CT cap tối đa (tr)',w:13},{h:'Còn bán (tr)',w:12}]);
+    const xr = []; let tCt = 0, tCap = 0; const tv = new Array(C.nm).fill(0);
+    B.rows.forEach((r,i)=>{ const ru = B.rule[r.x.c], vs = r.v.so, ct = r.o ? r.o.ct/1000 : 0, cap = ct*ru.cap/100, mtd = vs[4];
+      tCt += ct; tCap += cap; for(let m=0;m<C.nm;m++) tv[m] += (vs[m]||0);
+      xr.push([{v:i+1,s:ST.c},{v:r.x.c,s:ST.txt},{v:r.x.d,s:ST.txt},{v:ru.cap,s:ST.c},{v:ru.floor,s:ST.int}].concat(vs.slice(0,4).map(v=>({v:rd(v),s:ST.d1}))).concat([{v:rd(r.rr.so),s:ST.d1},{v:rd(mtd),s:ST.d1},{v:ct>0?rd(ct):'',s:ST.d1},{v:(ct>0&&mtd!=null)?rd(mtd/ct*100):'',s:ST.d1},{v:ct>0?rd(cap):'',s:ST.d1},{v:(cap>0&&mtd!=null)?rd(cap-mtd):'',s:ST.d1}])); });
+    const g = C.have.map((h,m)=>h?tv[m]:null), idxs = [1,2,3].filter(m=>C.have[m]), rrT = idxs.length ? idxs.reduce((t,m)=>t+g[m],0)/idxs.length : null, mT = g[4];
+    xr.unshift([{v:'',s:ST.totT},{v:'',s:ST.totT},{v:'★ TỔNG '+B.rows.length+' SKU Cap Trần',s:ST.totT},{v:tCt>0?rd(tCap/tCt*100):'',s:ST.totD},{v:'',s:ST.totT}].concat(g.slice(0,4).map(v=>({v:rd(v),s:ST.totD}))).concat([{v:rd(rrT),s:ST.totD},{v:rd(mT),s:ST.totD},{v:rd(tCt),s:ST.totD},{v:(tCt>0&&mT!=null)?rd(mT/tCt*100):'',s:ST.totD},{v:rd(tCap),s:ST.totD},{v:(tCap>0&&mT!=null)?rd(tCap-mT):'',s:ST.totD}]));
+    const f = skuS, scope = f.dd?f.dd.split('|')[0]:f.ss?'Team '+f.ss:f.npp?'NPP '+f.npp:f.vung?(f.vung==='HCM'?'HCM':'Miền Đông'):'Toàn SD05';
+    const title = 'By SKU — '+B.rows.length+' SKU Cap Trần (SO) — '+scope, dmy = ((M[4].rng||[''])[1]||'').split('-').reverse().join('/');
+    const info = 'Số liệu đến '+(dmy||'')+' · SO trước chiết khấu · rule công ty áp dụng từ 23/12';
+    const blob = await __xlBuildFile([{name:'13 SKU Cap Tran', title:title, info:info, note:'% Cap tối đa vs CT = cap tối đa so với chỉ tiêu (115%; Nam Ngư 500ml/750ml/Đệ Nhị 900ml 100%). CT cap tối đa = CT T12 × % cap tối đa. Còn bán = CT cap tối đa − MTD T12 (âm = đã vượt cap). Tính ở mức tổng SKU theo bộ lọc, chưa áp mức sàn từng KH. Dòng tổng: % cap = bình quân gia quyền theo CT.', cols:cols, rows:xr, filter:true, paper:8, footer:title}]);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'SD05_13SKU_CapTran_'+__xlSlug(scope).slice(0,30)+'.xlsx';
+    document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    if(btn){ btn.innerHTML = '✅ Đã tải'; setTimeout(()=>{ btn.innerHTML = old; btn.disabled = false; }, 2500); }
+  }catch(e){ console.error(e); if(btn){ btn.innerHTML = '⚠ Lỗi tạo file'; setTimeout(()=>{ btn.innerHTML = old; btn.disabled = false; }, 2500); } }
+};
+function sku13Card(C){
+  const B = sku13Build(C), rows = B.rows, rule = B.rule;
   if(!rows.length) return '';
-  return `<div class="card" id="sku13card"><h3 style="margin:0 0 6px">By SKU — ${rows.length} SKU Cap Trần (SD05) · SO</h3>${sku13Table(C, rows, rule)}
+  return `<div class="card" id="sku13card"><div style="display:flex;align-items:center;gap:12px;margin:0 0 6px"><h3 style="margin:0">By SKU — ${rows.length} SKU Cap Trần (SD05) · SO</h3><button class="btn-clear" style="background:#15803d;color:#fff;border-color:#15803d;font-weight:700" onclick="window.__sku13Xl(this)">📥 Tải Excel</button></div>${sku13Table(C, rows, rule)}
     <div class="small" style="margin-top:8px;line-height:1.55;opacity:.85"><b>Rule Cap Trần (công ty gửi, áp dụng từ 23/12):</b> mỗi KH được tính tối đa <b>115% chỉ tiêu</b> của SKU (riêng Nam Ngư 500ml · 750ml · Đệ Nhị 900ml: <b>100%</b>); <b>mức sàn</b> = cap/KH không thấp hơn số tiền ghi dưới tên SKU. Khu vực Đông · HCM: Kokomi tôm 65g dùng mức sàn 232.500đ; Nam Ngư 900ml (mã 0208) chỉ áp dụng miền Bắc nên không có trong bảng. <b>% Cap tối đa vs CT</b> = mức cap tối đa so với chỉ tiêu của SKU (dòng tổng = bình quân gia quyền theo CT) · <b>CT cap tối đa</b> = CT T12 × % cap tối đa · <b>Còn bán</b> = CT cap tối đa − MTD T12 (triệu đ; số âm = đã vượt cap). Tính ở mức tổng SKU theo bộ lọc Vùng/NPP/SS/ĐDKD phía trên, <b>chưa áp mức sàn từng KH</b> nên có thể lệch so với Tab Cap Trần (tính từng KH). SO = trước chiết khấu.</div></div>`;
 }
 function renderTabSku(){
