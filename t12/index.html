@@ -4141,7 +4141,7 @@ window.__t6soF = 'all';
 function t6soCalc(d){
   const ct11 = +d.ct_t11||0, ds11 = +d.ds_t11||0, ct12 = +d.ct||0, ds12 = +d.ds||0, ct2 = ct11+ct12, th2 = ds11+ds12;
   return {ct11:ct11, ds11:ds11, p11:ct11>0?100*ds11/ct11:0, gap11:ds11-ct11, ct12:ct12, ds12:ds12, p12:ct12>0?100*ds12/ct12:0, left12:ct12-ds12,
-          ct2:ct2, th2:th2, p2:ct2>0?100*th2/ct2:0, left2:ct2-th2, game:ct2>0 && th2>=ct2*T6SO_GAME/100};
+          ct2:ct2, th2:th2, p2:ct2>0?100*th2/ct2:0, left2:ct2*T6SO_GAME/100-th2, game:ct2>0 && th2>=ct2*T6SO_GAME/100};
 }
 let T6SO_NPPMAP = null;
 function t6soNpp(d){
@@ -4159,13 +4159,13 @@ function t6soTot(rows){
   const S = k=>rows.reduce((a,r)=>a+r[k],0), o = {ct11:S('ct11'), ds11:S('ds11'), ct12:S('ct12'), ds12:S('ds12')};
   o.ct2 = o.ct11+o.ct12; o.th2 = o.ds11+o.ds12;
   o.p11 = o.ct11>0?100*o.ds11/o.ct11:0; o.gap11 = o.ds11-o.ct11; o.p12 = o.ct12>0?100*o.ds12/o.ct12:0; o.left12 = o.ct12-o.ds12;
-  o.p2 = o.ct2>0?100*o.th2/o.ct2:0; o.left2 = o.ct2-o.th2; o.nGame = rows.filter(r=>r.game).length; o.n = rows.length;
+  o.p2 = o.ct2>0?100*o.th2/o.ct2:0; o.left2 = o.ct2*T6SO_GAME/100-o.th2; o.nGame = rows.filter(r=>r.game).length; o.n = rows.length;
   return o;
 }
 const T6SO_COLS = [
   {h:'CT T11', t:'d1', k:'ct11'}, {h:'MTD T11', t:'d1', k:'ds11'}, {h:'%TH T11', t:'pct', k:'p11'}, {h:'Gap T11', t:'gap', k:'gap11'},
   {h:'CT T12', t:'d1', k:'ct12'}, {h:'MTD T12', t:'d1', k:'ds12'}, {h:'%TH T12', t:'pct', k:'p12'}, {h:'Còn lại T12', t:'left', k:'left12'},
-  {h:'CT T11.12', t:'d1', k:'ct2'}, {h:'TH 11.12', t:'d1', k:'th2'}, {h:'%TH T11.12', t:'pct2', k:'p2'}, {h:'Còn lại T11.12', t:'left', k:'left2'}
+  {h:'CT T11.12', t:'d1', k:'ct2'}, {h:'TH 11.12', t:'d1', k:'th2'}, {h:'%TH T11.12', t:'pct2', k:'p2'}, {h:'Doanh số còn lại Đạt game = TH T11.12/CT T11.12 ( 105% )', t:'left', k:'left2'}
 ];
 function t6soCell(c, o){
   const v = o[c.k];
@@ -4187,16 +4187,16 @@ function t6so1112Html(ssname0){
   const sa = ssname0 ? `'${ssname0.replace(/'/g,"\\'")}'` : "''";
   const chip = (k,l,n)=>`<button class="chip${f===k?' active':''}" onclick="window.__t6soSet('${k}',${sa})">${l} (${n})</button>`;
   const supChips = asm ? `<div class="chips" style="margin:6px 0"><span style="font-weight:700;margin-right:6px">Sup:</span><button class="chip${!window.__t6soSup?' active':''}" onclick="window.__t6soSupSet('')">Tất cả</button>` + (T6V2.ss_list||[]).map(x=>`<button class="chip${window.__t6soSup===x.ss?' active':''}" onclick="window.__t6soSupSet('${x.ss.replace(/'/g,"\\'")}')">${x.ss}</button>`).join('') + '</div>' : '';
-  const head = `<th style="white-space:nowrap!important">Tên NPP</th><th>SS</th><th class="so-stn">Tên ĐDKD</th>` + T6SO_COLS.map((c,i)=>`<th${(i%4===0)?' style="border-left:2px solid #fff"':''}>${c.h}</th>`).join('') + '<th style="border-left:2px solid #fff">Đạt game</th>';
+  const head = `<th style="white-space:nowrap!important">Tên NPP</th><th>SS</th><th class="so-stn">Tên ĐDKD</th>` + T6SO_COLS.map((c,i)=> c.k==='left2' ? `<th style="width:112px;min-width:112px;line-height:1.15"><div>Doanh số còn lại Đạt game</div><div style="font-weight:600;font-size:9.5px;text-transform:none;opacity:.95">= TH T11.12/CT T11.12 ( ${T6SO_GAME}% )</div></th>` : `<th${(i%4===0)?' style="border-left:2px solid #fff"':''}>${c.h}</th>`).join('') + '<th style="border-left:2px solid #fff">Đạt game</th>';
   const cells = o=>T6SO_COLS.map((c,i)=>{ const td = t6soCell(c,o); return (i%4===0) ? td.replace('<td','<td style="border-left:2px solid #e2e8f0"').replace('style="border-left:2px solid #e2e8f0" style="','style="border-left:2px solid #e2e8f0;') : td; }).join('');
   let b = `<tr class="t8-total-row"><td colspan="3" style="text-align:left!important">★ TỔNG ${ssname||scTotLabel()} (${all.length} ĐDKD)</td>${cells(tot)}<td style="border-left:2px solid #e2e8f0;font-weight:700;color:#15803d">${tot.nGame}/${tot.n} đạt</td></tr>`;
   rows.forEach(r=>{ const d = r.d; b += `<tr class="rowclick" onclick="window.__t6goDDKD('${d.ma_full}')"><td class="small" title="${r.npp}">${({'Hoàng Kim Ngọc Lan':'HKNL','CN Hoàng Kim Ngọc Lan':'CN HKNL','CN Minh Tâm':'CN MT','Quốc Thái':'QT'})[r.npp]||r.npp}</td><td class="small">${d.ss}</td><td class="so-stn">${d.ten}</td>${cells(r)}<td style="border-left:2px solid #e2e8f0">${r.game?'<span style="color:#15803d;font-weight:700">✅ Đạt</span>':'<span style="color:#94a3b8">Chưa đạt</span>'}</td></tr>`; });
   return `<div class="card" id="t6so1112card"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Theo dõi SO Tháng 11 + Tháng 12 — Game ≥${T6SO_GAME}% CT T11+T12${ssname?' — '+ssname:''}</h3>
     <button class="btn-clear" style="background:#15803d;color:#fff;border-color:#15803d;font-weight:700" title="Tải Excel (có bộ lọc Excel): theo dõi SO T11 + T12 của từng ĐDKD" onclick="window.__t6soXl(${sa}, this)">📥 Tải Excel</button></div>
     ${supChips}<div class="chips" style="margin:8px 0">${chip('all','Tất cả',all.length)}${chip('dat','✅ Đạt game',tot.nGame)}${chip('chua','Chưa đạt',all.length-tot.nGame)}</div>
-    <style>.t6so th{padding:8px 3px!important;font-size:11px!important;white-space:normal!important;line-height:1.25;vertical-align:middle}.t6so td{padding:5px 3px!important;font-size:11.5px!important;white-space:nowrap!important;text-align:center}.t6so td.small{white-space:nowrap!important;font-size:11px!important}.t6so td:nth-child(-n+3){text-align:left}.t6so .so-stn{position:sticky;z-index:2;background:#fff;border-right:2px solid #d7dbe8}.t6so .so-stn{left:0;white-space:nowrap!important}.t6so thead .so-stn{z-index:4;background:#2f5be0}.t6so tr.t8-total-row .so-stn{background:#dbe4f7}</style>
+    <style>.t6so th{padding:8px 3px!important;font-size:11px!important;white-space:normal!important;line-height:1.25;vertical-align:middle}.t6so td{padding:5px 3px!important;font-size:11.5px!important;white-space:nowrap!important;text-align:center}.t6so td.small{white-space:nowrap!important;font-size:11px!important}.t6so td:nth-child(-n+3){text-align:left}.t6so .so-stn{position:sticky;z-index:2;background:#fff;border-right:2px solid #d7dbe8}.t6so .so-stn{left:0;white-space:nowrap!important}.t6so{width:100%!important}.t6so th:nth-child(-n+3),.t6so td:nth-child(-n+3){width:1%}.t6so thead .so-stn{z-index:4;background:#2f5be0}.t6so tr.t8-total-row .so-stn{background:#dbe4f7}</style>
     <div class="tbl-scroll"><table class="tbl-compact t6so t6sum"><thead><tr>${head}</tr></thead><tbody>${b}</tbody></table></div>
-    <div class="small" style="margin-top:6px;opacity:.8">Đơn vị: triệu đồng · MTD T11 = SO chốt Tháng 11 (đến 30/11) · MTD T12 đến ${T6V2.meta.updated} · <b>Gap T11</b> = MTD T11 − CT T11 (âm = hụt) · <b>Còn lại T12</b> = CT T12 − MTD T12 · <b>CT T11.12</b> = CT T11 + CT T12; <b>TH 11.12</b> = MTD T11 + MTD T12 · <b>Điều kiện tham gia game</b>: khi %TH T11.12 đạt mốc ${T6SO_GAME}% (TH 11.12 ≥ ${T6SO_GAME}% × CT T11.12) · <b>Còn lại T11.12</b> = CT T11.12 − TH 11.12 (số xanh = đã vượt CT) · Tổng chưa gồm doanh số NV Vãng Lai.</div></div>`;
+    <div class="small" style="margin-top:6px;opacity:.8">Đơn vị: triệu đồng · MTD T11 = SO chốt Tháng 11 (đến 30/11) · MTD T12 đến ${T6V2.meta.updated} · <b>Gap T11</b> = MTD T11 − CT T11 (âm = hụt) · <b>Còn lại T12</b> = CT T12 − MTD T12 · <b>CT T11.12</b> = CT T11 + CT T12; <b>TH 11.12</b> = MTD T11 + MTD T12 · <b>Điều kiện tham gia game</b>: khi %TH T11.12 đạt mốc ${T6SO_GAME}% (TH 11.12 ≥ ${T6SO_GAME}% × CT T11.12) · <b>Doanh số còn lại Đạt game</b> = ${T6SO_GAME}% × CT T11.12 − TH 11.12 (số xanh = đã đạt mốc game) · Tổng chưa gồm doanh số NV Vãng Lai.</div></div>`;
 }
 window.__t6soSet = function(k, ssname){
   window.__t6soF = k; const el = document.getElementById('t6so1112card'); if(!el) return;
@@ -4214,14 +4214,14 @@ window.__t6soXl = async function(ssname, btn){
     await new Promise(r=>setTimeout(r,30));
     const all = t6soRows(ssname||undefined), f = window.__t6soF, rows = f==='dat' ? all.filter(r=>r.game) : f==='chua' ? all.filter(r=>!r.game) : all, ST = __XL_ST;
     const tot = t6soTot(all), dmy = ((T6V2.meta.updated||'').match(/\d{2}\/\d{2}\/\d{4}/)||[''])[0];
-    const cols = [{h:'STT',w:5},{h:'Tên NPP',w:24},{h:'SS (Team)',w:20},{h:'ĐDKD',w:24}].concat(T6SO_COLS.map(c=>({h:c.h, w:(c.h.length>11)?14:11}))).concat([{h:'Đạt game',w:11}]);
+    const cols = [{h:'STT',w:5},{h:'Tên NPP',w:24},{h:'SS (Team)',w:20},{h:'ĐDKD',w:24}].concat(T6SO_COLS.map(c=>({h:c.h, w:(c.k==='left2')?26:(c.h.length>11)?14:11}))).concat([{h:'Đạt game',w:11}]);
     const sty = (c,t)=>(c.t==='pct'||c.t==='pct2') ? (t?ST.totP:ST.pct) : (t?ST.totD:ST.d1);
     const val = (c,o)=>{ const v = o[c.k]; return (c.t==='pct'||c.t==='pct2') ? v/100 : Math.round(v*10)/10; };
     const xrows = rows.map((r,i)=>{ const x = [{v:i+1,s:ST.c},{v:r.npp,s:ST.txt},{v:r.d.ss,s:ST.txt},{v:r.d.ten,s:ST.txt}]; T6SO_COLS.forEach(c=>x.push({v:val(c,r), s:sty(c,false)})); x.push({v:r.game?'Đạt':'Chưa đạt', s:ST.c}); return x; });
     const trow = [{v:'',s:ST.totT},{v:'TỔNG ('+all.length+' ĐDKD)',s:ST.totT},{v:'',s:ST.totT},{v:'',s:ST.totT}]; T6SO_COLS.forEach(c=>trow.push({v:val(c,tot), s:sty(c,true)})); trow.push({v:tot.nGame+'/'+tot.n+' đạt', s:ST.totT});
     const title = 'Theo dõi SO Tháng 11 + Tháng 12 (game ≥' + T6SO_GAME + '%) — ' + (ssname ? 'Team ' + ssname : scName(true));
     const info = 'Dữ liệu đến ' + (T6V2.meta.updated||'') + ' · đơn vị: triệu đồng · ' + rows.length + '/' + all.length + ' ĐDKD' + (f==='dat'?' (chỉ ĐDKD đạt game)':f==='chua'?' (chỉ ĐDKD chưa đạt)':'');
-    const note = 'MTD T11 = SO chốt Tháng 11 (đến 30/11). Gap T11 = MTD T11 − CT T11 (âm = hụt). Còn lại T12 = CT T12 − MTD T12. CT T11.12 = CT T11 + CT T12; TH 11.12 = MTD T11 + MTD T12. Điều kiện tham gia game: %TH T11.12 ≥ ' + T6SO_GAME + '%. Còn lại T11.12 = CT T11.12 − TH 11.12 (âm = đã vượt CT). Tổng chưa gồm doanh số NV Vãng Lai.';
+    const note = 'MTD T11 = SO chốt Tháng 11 (đến 30/11). Gap T11 = MTD T11 − CT T11 (âm = hụt). Còn lại T12 = CT T12 − MTD T12. CT T11.12 = CT T11 + CT T12; TH 11.12 = MTD T11 + MTD T12. Điều kiện tham gia game: %TH T11.12 ≥ ' + T6SO_GAME + '%. Doanh số còn lại Đạt game = ' + T6SO_GAME + '% × CT T11.12 − TH 11.12 (âm = đã đạt mốc game). Tổng chưa gồm doanh số NV Vãng Lai.';
     const blob = await __xlBuildFile([{name:'Theo doi SO T11-T12', title:title, info:info, note:note, cols:cols, rows:xrows, total:trow, filter:true, paper:8, footer:title}]);
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
     a.download = 'SD05_TheoDoiSO_T11-T12_' + (ssname ? __xlSlug(ssname) + '_' : '') + (dmy ? dmy.slice(0,5).replace('/','-') : 'T12') + '.xlsx';
